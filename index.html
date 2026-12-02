@@ -1,0 +1,3982 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WANDERLUST 3D — Find Your Next Somewhere</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Cinzel & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Cinzel"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            midnight: {
+              950: '#040812',
+              900: '#060B16',
+              850: '#081020',
+              800: '#0A1122',
+              700: '#101B36',
+            },
+            forest: {
+              950: '#071F17',
+              900: '#0B2E23',
+              800: '#0F3D2E',
+              700: '#165B44',
+              600: '#1E7A5B',
+            },
+            aqua: {
+              300: '#7AF5DE',
+              400: '#38E8C6',
+              500: '#18C9A7',
+            },
+            champagne: {
+              300: '#F3DFB6',
+              400: '#E6C78B',
+              500: '#CFA861',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-navy: #060B16;
+      --bg-surface: rgba(10, 17, 34, 0.72);
+      --forest-deep: #0F3D2E;
+      --aqua-mint: #38E8C6;
+      --champagne-gold: #E6C78B;
+      --border-glass: rgba(255, 255, 255, 0.09);
+      --border-mint: rgba(56, 232, 198, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 232, 198, 0.25) rgba(6, 11, 22, 0.6);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 11, 22, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 232, 198, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 232, 198, 0.5);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060B16;
+      color: #F8FAFC;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Ambient Mesh Background */
+    .ambient-canvas-bg {
+      background:
+        radial-gradient(circle at 75% 22%, rgba(15, 61, 46, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 18% 78%, rgba(56, 232, 198, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(230, 199, 139, 0.08) 0%, transparent 40%),
+        linear-gradient(160deg, #050914 0%, #060B16 55%, #081224 100%);
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-panel {
+      background: rgba(10, 17, 34, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-sidebar {
+      background: linear-gradient(180deg, rgba(7, 13, 27, 0.94) 0%, rgba(6, 11, 22, 0.97) 100%);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card-emerald {
+      background: linear-gradient(145deg, rgba(15, 61, 46, 0.45) 0%, rgba(10, 17, 34, 0.82) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 232, 198, 0.2);
+    }
+
+    /* 3D Perspective Tilt Cards */
+    .tilt-wrapper {
+      perspective: 1100px;
+    }
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .tilt-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(56, 232, 198, 0.16) 0%,
+        rgba(230, 199, 139, 0.05) 35%,
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .tilt-card:hover::after {
+      opacity: 1;
+    }
+    .tilt-card:hover {
+      border-color: rgba(56, 232, 198, 0.42);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 232, 198, 0.12);
+    }
+
+    /* Floating Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+    @keyframes floatDelayed {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-float {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+    .animate-float-delayed {
+      animation: floatDelayed 6.5s ease-in-out 1.4s infinite;
+    }
+
+    /* Section Page Transitions */
+    .page-section {
+      display: none;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    .page-section.active {
+      display: block;
+      animation: sectionReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes sectionReveal {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Scroll Reveal Utility */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-on-scroll.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sidebar Collapse Transition */
+    #sidebar {
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #main-content-shell {
+      transition: margin-left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+      #sidebar.collapsed {
+        width: 78px;
+      }
+      #sidebar.collapsed .sidebar-label,
+      #sidebar.collapsed .sidebar-section-block,
+      #sidebar.collapsed .brand-text-group,
+      #sidebar.collapsed .profile-meta {
+        display: none;
+      }
+      #sidebar.collapsed .nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      #sidebar.collapsed #new-trip-btn {
+        padding-left: 0;
+        padding-right: 0;
+        justify-content: center;
+      }
+      #main-content-shell.sidebar-collapsed {
+        margin-left: 78px;
+      }
+    }
+
+    /* Gradient Text */
+    .text-gradient-luxury {
+      background: linear-gradient(125deg, #FFFFFF 15%, #38E8C6 58%, #E6C78B 95%);
+      
+      -webkit-background-clip: text;
+        -webkit-background-clip: text;
+        background-clip: text;
+
+  
+        
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Earth Canvas Container */
+    #earth-canvas-container {
+      cursor: grab;
+      touch-action: none;
+    }
+    #earth-canvas-container:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="ambient-canvas-bg text-slate-100 antialiased selection:bg-aqua-400/30 selection:text-aqua-300">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" class="fixed inset-0 z-40 bg-midnight-950/80 backdrop-blur-sm hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- CHATGPT-INSPIRED COLLAPSIBLE LEFT SIDEBAR -->
+  <aside id="sidebar" class="glass-sidebar fixed top-0 left-0 z-50 h-screen w-[280px] flex flex-col justify-between -translate-x-full lg:translate-x-0 select-none">
+    <!-- Top Brand & New Trip Branch -->
+    <div class="p-3.5 border-b border-white/[0.07]">
+      <div class="flex items-center justify-between gap-2 mb-3.5">
+        <button onclick="navigateTo('explore')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-700 via-forest-800 to-midnight-800 border border-aqua-400/40 flex items-center justify-center shadow-lg shadow-aqua-400/10 group-hover:scale-105 transition-transform shrink-0">
+            <i data-lucide="globe" class="w-5 h-5 text-aqua-400"></i>
+          </div>
+          <div class="brand-text-group overflow-hidden">
+            <div class="font-serif font-bold text-sm tracking-wider text-white flex items-center gap-1.5">
+              WANDERLUST <span class="text-aqua-400">3D</span>
+            </div>
+            <div class="text-[10px] uppercase tracking-[0.2em] text-champagne-400/90 font-medium">Atelier Voyages</div>
+          </div>
+        </button>
+
+        <!-- Desktop Collapse Toggle -->
+        <button id="desktop-collapse-btn" onclick="toggleDesktopSidebar()" title="Toggle Sidebar" class="hidden lg:flex w-8 h-8 rounded-lg items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors">
+          <i data-lucide="panel-left-close" id="collapse-icon" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Mobile Close Button -->
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Prominent "+ New Trip Branch" CTA -->
+      <button id="new-trip-btn" onclick="openNewProjectModal()" class="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-forest-700 to-forest-800 hover:from-forest-600 hover:to-forest-700 border border-aqua-400/35 text-white font-semibold text-sm flex items-center justify-between shadow-lg shadow-forest-950/70 transition-all group">
+        <span class="flex items-center gap-2.5">
+          <i data-lucide="git-branch-plus" class="w-4 h-4 text-aqua-400 group-hover:rotate-12 transition-transform duration-300 shrink-0"></i>
+          <span class="sidebar-label">New Trip Branch</span>
+        </span>
+        <span class="sidebar-label text-[10px] font-mono px-1.5 py-0.5 rounded bg-midnight-950/60 text-champagne-400 border border-white/10">⌘N</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Sidebar Navigation & Dynamic Collections -->
+    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+      <!-- Primary Navigation -->
+      <div>
+        <div class="sidebar-label px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400/80">Navigation</div>
+        <nav class="space-y-1" id="sidebar-nav">
+          <button data-nav="explore" onclick="navigateTo('explore')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all bg-forest-800/60 text-aqua-300 border border-aqua-400/25">
+            <i data-lucide="compass" class="w-4 h-4 shrink-0 text-aqua-400"></i>
+            <span class="sidebar-label">Explore</span>
+          </button>
+          <button data-nav="destinations" onclick="navigateTo('destinations')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all">
+            <i data-lucide="map-pin" class="w-4 h-4 shrink-0 text-champagne-400"></i>
+            <span class="sidebar-label">Destinations</span>
+            <span class="sidebar-label ml-auto text-[11px] font-mono text-slate-400">8</span>
+          </button>
+          <button data-nav="packages" onclick="navigateTo('packages')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all">
+            <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-aqua-400"></i>
+            <span class="sidebar-label">Travel Packages</span>
+          </button>
+          <button data-nav="tasks" onclick="navigateTo('tasks')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all">
+            <i data-lucide="git-pull-request" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+            <span class="sidebar-label">My Tasks & Pipeline</span>
+            <span id="sidebar-task-badge" class="sidebar-label ml-auto text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-aqua-400/15 text-aqua-300">0</span>
+          </button>
+          <button data-nav="about" onclick="navigateTo('about')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all">
+            <i data-lucide="award" class="w-4 h-4 shrink-0 text-champagne-400"></i>
+            <span class="sidebar-label">About Us</span>
+          </button>
+          <button data-nav="contact" onclick="navigateTo('contact')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all">
+            <i data-lucide="send" class="w-4 h-4 shrink-0 text-aqua-400"></i>
+            <span class="sidebar-label">Contact Us</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Pinned Places Dynamic List -->
+      <div class="sidebar-section-block pt-2 border-t border-white/[0.06]">
+        <div class="px-2.5 mb-2 flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-champagne-400/90 flex items-center gap-1.5">
+            <i data-lucide="pin" class="w-3 h-3"></i> Pinned Places
+          </span>
+          <span id="pinned-count-badge" class="text-[10px] font-mono text-slate-400">0</span>
+        </div>
+        <div id="sidebar-pinned-list" class="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- My Trip Branches / Projects Dynamic List -->
+      <div class="sidebar-section-block pt-2 border-t border-white/[0.06]">
+        <div class="px-2.5 mb-2 flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-aqua-400/90 flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-3 h-3"></i> My Trip Branches
+          </span>
+          <button onclick="openNewProjectModal()" title="Create Trip Branch" class="text-slate-400 hover:text-aqua-400 transition-colors">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="sidebar-projects-list" class="space-y-1 max-h-44 overflow-y-auto pr-0.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Recently Viewed Dynamic List -->
+      <div class="sidebar-section-block pt-2 border-t border-white/[0.06]">
+        <div class="px-2.5 mb-2 flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
+            <i data-lucide="history" class="w-3 h-3"></i> Recently Viewed
+          </span>
+          <button onclick="clearRecentlyViewed()" title="Clear History" class="text-[10px] text-slate-500 hover:text-slate-300">Clear</button>
+        </div>
+        <div id="sidebar-recent-list" class="space-y-1 max-h-32 overflow-y-auto pr-0.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom User Profile Area -->
+    <div class="p-3 border-t border-white/[0.07] bg-midnight-950/60">
+      <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer" onclick="navigateTo('tasks')">
+        <div class="relative shrink-0">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-forest-700 via-aqua-500 to-champagne-400 p-[1.5px]">
+            <div class="w-full h-full rounded-full bg-midnight-900 flex items-center justify-center font-serif font-bold text-xs text-champagne-300">
+              AR
+            </div>
+          </div>
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-aqua-400 ring-2 ring-midnight-950"></span>
+        </div>
+        <div class="profile-meta min-w-0 flex-1">
+          <div class="text-xs font-semibold text-white truncate">Aiden Vance</div>
+          <div class="text-[11px] text-champagne-400/90 flex items-center gap-1">
+            <i data-lucide="cpu" class="w-3 h-3"></i> gemma3:4b • 8GB Lab
+          </div>
+        </div>
+        <i data-lucide="sliders-horizontal" class="profile-meta w-4 h-4 text-slate-400"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT SHELL -->
+  <div id="main-content-shell" class="lg:ml-[280px] min-h-screen flex flex-col">
+
+    <!-- Top Glass Utility Bar -->
+    <header class="sticky top-0 z-30 h-16 px-4 sm:px-8 flex items-center justify-between border-b border-white/[0.07] bg-midnight-900/75 backdrop-blur-xl">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 hover:text-aqua-400">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="flex items-center gap-2 text-xs sm:text-sm">
+          <span class="text-slate-400 hidden sm:inline">WANDERLUST 3D</span>
+          <span class="text-slate-600 hidden sm:inline">/</span>
+          <span id="header-breadcrumb" class="font-semibold text-aqua-300 tracking-wide capitalize">Explore</span>
+        </div>
+      </div>
+
+      <!-- Quick Global Search & Telemetry -->
+      <div class="flex items-center gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-forest-900/50 border border-aqua-400/20 text-xs text-aqua-300">
+          <span class="w-2 h-2 rounded-full bg-aqua-400 animate-pulse"></span>
+          <span id="live-coords-display" class="font-mono">36.3167° N, 74.6500° E • ORBITAL 3D LIVE</span>
+        </div>
+
+        <button onclick="navigateTo('destinations'); setTimeout(() => document.getElementById('dest-search-input')?.focus(), 150);" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-300 transition-all">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-aqua-400"></i>
+          <span class="hidden sm:inline">Search places...</span>
+        </button>
+
+        <button onclick="navigateTo('tasks')" class="relative p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 transition-all" title="Open My Tasks Pipeline">
+          <i data-lucide="git-pull-request" class="w-4 h-4 text-champagne-400"></i>
+          <span id="top-pending-dot" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-aqua-400 text-midnight-950 font-bold text-[10px] flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- DYNAMIC PAGE SECTIONS -->
+    <main class="flex-1">
+
+      <!-- ========================================================= -->
+      <!-- SECTION 1: EXPLORE (HOME + INTERACTIVE 3D EARTH HERO)     -->
+      <!-- ========================================================= -->
+      <section id="section-explore" class="page-section active">
+        <!-- Full-Screen Hero -->
+        <div class="relative min-h-[calc(100vh-4rem)] flex items-center overflow-hidden px-4 sm:px-8 lg:px-12 py-10">
+          <!-- Decorative Ambient Glow Orbs -->
+          <div class="pointer-events-none absolute -top-24 right-1/4 w-96 h-96 rounded-full bg-forest-700/30 blur-[120px]"></div>
+          <div class="pointer-events-none absolute bottom-10 left-10 w-80 h-80 rounded-full bg-aqua-400/10 blur-[110px]"></div>
+
+          <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center relative z-10">
+            <!-- Left Hero Typography & CTA -->
+            <div class="lg:col-span-6 space-y-6">
+              <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-forest-900/70 border border-aqua-400/30 backdrop-blur-md">
+                <span class="w-2 h-2 rounded-full bg-aqua-400"></span>
+                <span class="text-xs font-medium tracking-wider uppercase text-aqua-300">Next-Gen Spatial Travel Atelier</span>
+              </div>
+
+              <h1 class="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight leading-[1.08]">
+                <span class="block text-white">Find Your</span>
+                <span class="text-gradient-luxury font-serif">Next Somewhere</span>
+              </h1>
+
+              <p class="text-slate-300/90 text-base sm:text-lg max-w-xl leading-relaxed">
+                Navigate Earth in real-time 3D. From the granite spires of Karakoram and alpine sanctuaries of Switzerland to bioluminescent Maldivian atolls—stage, commit, and manage every expedition branch with Git-grade precision.
+              </p>
+
+              <!-- Primary Action Buttons -->
+              <div class="flex flex-wrap items-center gap-4 pt-1">
+                <button onclick="navigateTo('destinations')" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-aqua-400 to-emerald-400 hover:from-aqua-300 hover:to-emerald-300 text-midnight-950 font-bold text-sm flex items-center gap-2.5 shadow-xl shadow-aqua-400/20 transition-all hover:-translate-y-0.5">
+                  <i data-lucide="compass" class="w-4 h-4"></i>
+                  Explore Destinations
+                </button>
+                <button onclick="navigateTo('tasks')" class="px-6 py-3.5 rounded-xl glass-panel hover:border-champagne-400/50 text-champagne-300 font-semibold text-sm flex items-center gap-2.5 transition-all hover:-translate-y-0.5">
+                  <i data-lucide="git-pull-request" class="w-4 h-4 text-champagne-400"></i>
+                  Open Trip Pipeline
+                </button>
+              </div>
+
+              <!-- Animated Telemetry Statistics -->
+              <div class="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 max-w-lg">
+                <div>
+                  <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">
+                    <span class="stat-counter" data-target="48">0</span>+
+                  </div>
+                  <div class="text-xs text-slate-400 mt-0.5">Curated Sanctuaries</div>
+                </div>
+                <div>
+                  <div class="text-2xl sm:text-3xl font-extrabold text-aqua-400 font-mono">
+                    <span class="stat-counter" data-target="1240">0</span>
+                  </div>
+                  <div class="text-xs text-slate-400 mt-0.5">Committed Voyages</div>
+                </div>
+                <div>
+                  <div class="text-2xl sm:text-3xl font-extrabold text-champagne-400 font-mono">
+                    <span class="stat-counter" data-target="99">0</span>.4%
+                  </div>
+                  <div class="text-xs text-slate-400 mt-0.5">Voyager Satisfaction</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Interactive Three.js 3D Earth Stage & Floating Glass Cards -->
+            <div class="lg:col-span-6 relative flex items-center justify-center">
+              <!-- Three.js WebGL 3D GIS Mapping System Mount -->
+              <div id="earth-canvas-container" class="relative w-full h-[430px] sm:h-[520px] lg:h-[570px] rounded-3xl overflow-hidden border border-aqua-400/25 bg-midnight-950/60 shadow-2xl shadow-aqua-400/10">
+                <canvas id="earth-webgl-canvas" class="w-full h-full block"></canvas>
+
+                <!-- Top-Right GIS Map Navigation & Layer Control Dock -->
+                <div class="absolute top-3.5 right-3.5 z-20 flex flex-col gap-2 pointer-events-auto">
+                  <!-- Zoom & Orbit Controls -->
+                  <div class="glass-panel p-1.5 rounded-2xl border border-white/15 flex flex-col gap-1">
+                    <button onclick="zoomGlobe(-0.65)" title="Zoom In (Scroll Up)" class="w-8 h-8 rounded-xl hover:bg-aqua-400/20 text-slate-200 hover:text-aqua-300 flex items-center justify-center transition-colors">
+                      <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="zoomGlobe(0.65)" title="Zoom Out (Scroll Down)" class="w-8 h-8 rounded-xl hover:bg-aqua-400/20 text-slate-200 hover:text-aqua-300 flex items-center justify-center transition-colors">
+                      <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <div class="h-px bg-white/10 mx-1"></div>
+                    <button id="globe-autorotate-btn" onclick="toggleGlobeAutoRotate()" title="Toggle Auto-Orbit" class="w-8 h-8 rounded-xl bg-aqua-400/20 text-aqua-300 flex items-center justify-center transition-colors">
+                      <i data-lucide="compass" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="resetGlobeView()" title="Reset Global Orbit" class="w-8 h-8 rounded-xl hover:bg-champagne-400/20 text-champagne-300 flex items-center justify-center transition-colors">
+                      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+
+                  <!-- GIS Map Layer Toggles -->
+                  <div class="glass-panel p-1.5 rounded-2xl border border-white/15 flex flex-col gap-1 text-[10px] font-mono">
+                    <button id="layer-routes-btn" onclick="toggleMapLayer('routes')" title="Toggle 3D Flight Corridors" class="px-2 py-1.5 rounded-xl bg-aqua-400/20 text-aqua-300 border border-aqua-400/30 flex items-center gap-1.5 transition-colors">
+                      <i data-lucide="plane" class="w-3 h-3"></i>
+                      <span class="hidden sm:inline">Routes</span>
+                    </button>
+                    <button id="layer-grid-btn" onclick="toggleMapLayer('grid')" title="Toggle 15° Lat/Lon Graticule" class="px-2 py-1.5 rounded-xl bg-aqua-400/20 text-aqua-300 border border-aqua-400/30 flex items-center gap-1.5 transition-colors">
+                      <i data-lucide="grid" class="w-3 h-3"></i>
+                      <span class="hidden sm:inline">Grid</span>
+                    </button>
+                    <button id="layer-clouds-btn" onclick="toggleMapLayer('clouds')" title="Toggle Live Satellite Clouds" class="px-2 py-1.5 rounded-xl bg-aqua-400/20 text-aqua-300 border border-aqua-400/30 flex items-center gap-1.5 transition-colors">
+                      <i data-lucide="cloud" class="w-3 h-3"></i>
+                      <span class="hidden sm:inline">Clouds</span>
+                    </button>
+                    <button id="layer-cities-btn" onclick="toggleMapLayer('cities')" title="Toggle Night City Lights" class="px-2 py-1.5 rounded-xl bg-aqua-400/20 text-aqua-300 border border-aqua-400/30 flex items-center gap-1.5 transition-colors">
+                      <i data-lucide="sparkles" class="w-3 h-3"></i>
+                      <span class="hidden sm:inline">Cities</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Real Earth Camera Modes & Solar Time-of-Day Control Bar -->
+                <div class="absolute top-24 sm:top-24 left-3.5 z-20 flex flex-col gap-2 pointer-events-auto max-w-[235px]">
+                  <div class="glass-panel p-2 rounded-2xl border border-white/15 space-y-1.5">
+                    <div class="text-[9px] font-mono uppercase tracking-wider text-champagne-300 flex items-center justify-between">
+                      <span>3D Camera Mode</span>
+                      <span id="cam-mode-badge" class="text-aqua-300">ORBITAL</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 text-[10px] font-mono">
+                      <button id="cammode-orbit" onclick="setEarthCameraMode('orbit')" class="px-1.5 py-1 rounded-lg bg-aqua-400 text-midnight-950 font-bold transition-all">Orbit</button>
+                      <button id="cammode-flyover" onclick="setEarthCameraMode('flyover')" class="px-1.5 py-1 rounded-lg bg-white/[0.06] text-slate-300 hover:text-white transition-all">Fly-Over</button>
+                      <button id="cammode-night" onclick="setEarthCameraMode('night')" class="px-1.5 py-1 rounded-lg bg-white/[0.06] text-slate-300 hover:text-white transition-all">Night</button>
+                    </div>
+                  </div>
+
+                  <div class="glass-panel px-2.5 py-2 rounded-2xl border border-white/15 space-y-1">
+                    <div class="flex items-center justify-between text-[9px] font-mono">
+                      <span class="text-slate-300 flex items-center gap-1"><i data-lucide="sun" class="w-3 h-3 text-champagne-400"></i> Solar Angle</span>
+                      <span id="solar-utc-label" class="text-champagne-300">12:00 UTC</span>
+                    </div>
+                    <input type="range" id="solar-angle-slider" min="0" max="360" value="145" oninput="updateSolarAngle(this.value)" class="w-full h-1.5 bg-midnight-950 rounded-lg appearance-none cursor-pointer accent-[#38E8C6]" />
+                  </div>
+                </div>
+
+                <!-- Live Hover Tooltip over 3D Map Beacons -->
+                <div id="globe-hover-tooltip" class="hidden pointer-events-none absolute z-30 glass-panel px-3 py-2 rounded-xl border border-aqua-400/50 shadow-xl text-xs min-w-[175px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="tooltip-dest-name" class="font-bold text-white">Hunza Valley</span>
+                    <span id="tooltip-dest-elev" class="text-[10px] font-mono text-champagne-300">2,438m</span>
+                  </div>
+                  <div id="tooltip-dest-coords" class="text-[10px] font-mono text-aqua-300 mt-0.5">36.32° N, 74.65° E</div>
+                  <div class="text-[10px] text-slate-400 mt-1">Click beacon to inspect & fly</div>
+                </div>
+
+                <!-- Bottom GIS Fly-To Waypoint Bar & Telemetry HUD -->
+                <div class="absolute bottom-3 left-3 right-3 z-20 space-y-2 pointer-events-none">
+                  <!-- Quick Fly-To Waypoint Pills -->
+                  <div class="flex items-center gap-1.5 overflow-x-auto pb-1 pointer-events-auto no-scrollbar">
+                    <span class="px-2.5 py-1 rounded-full bg-midnight-950/85 border border-champagne-400/30 text-[10px] font-mono uppercase text-champagne-300 shrink-0 flex items-center gap-1">
+                      <i data-lucide="navigation" class="w-3 h-3"></i> Fly-To:
+                    </span>
+                    <button onclick="flyToDestination('hunza')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-aqua-400 text-midnight-950 font-semibold shrink-0 transition-all">Hunza</button>
+                    <button onclick="flyToDestination('skardu')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Skardu</button>
+                    <button onclick="flyToDestination('switzerland')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Alps</button>
+                    <button onclick="flyToDestination('maldives')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Maldives</button>
+                    <button onclick="flyToDestination('japan')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Kyoto</button>
+                    <button onclick="flyToDestination('turkey')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Cappadocia</button>
+                    <button onclick="flyToDestination('italy')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Dolomites</button>
+                    <button onclick="flyToDestination('iceland')" class="flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all">Iceland</button>
+                  </div>
+
+                  <!-- Live GIS Telemetry Strip -->
+                  <div class="glass-panel px-3 py-2 rounded-2xl border border-white/10 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono text-slate-300 pointer-events-auto">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-aqua-400 animate-pulse"></span>
+                      <span id="gis-hud-coords" class="text-aqua-300">LAT 36.32° N | LON 74.65° E</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-slate-400">
+                      <span id="gis-hud-alt">ALT: 4,280 km</span>
+                      <span class="hidden sm:inline text-champagne-300">• Drag / Scroll Zoom</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Floating Glass Card 1: Selected / Active GIS Beacon Telemetry -->
+              <div id="globe-beacon-card" class="animate-float hidden sm:flex items-center gap-3.5 glass-panel p-3.5 rounded-2xl border border-aqua-400/35 absolute top-3.5 left-3.5 max-w-[255px] cursor-pointer hover:border-aqua-400 transition-all z-20" onclick="openDestinationById(activeGlobeDestId)">
+                <img id="globe-card-img" src="https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=300&q=80" alt="Hunza Valley" class="w-13 h-13 w-14 h-14 rounded-xl object-cover shrink-0 border border-white/15" onerror="handleImgFallback(this, 'Hunza Valley')" />
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-aqua-400 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aqua-400 animate-ping"></span> Locked Waypoint
+                  </div>
+                  <div id="globe-card-title" class="text-sm font-bold text-white truncate">Hunza Valley</div>
+                  <div id="globe-card-meta" class="text-[11px] text-champagne-300 truncate">Pakistan • 2,438m Elev.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured Destinations Showcase -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-14">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal-on-scroll">
+            <div>
+              <div class="text-xs font-mono uppercase tracking-[0.2em] text-aqua-400 mb-2">Curated Coordinates</div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white">Signature World Sanctuaries</h2>
+            </div>
+            <button onclick="navigateTo('destinations')" class="inline-flex items-center gap-2 text-sm font-semibold text-champagne-300 hover:text-aqua-300 transition-colors">
+              View All 8 Destinations <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div id="featured-destinations-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            <!-- Populated dynamically with 3D Tilt Cards -->
+          </div>
+        </div>
+
+        <!-- Luxury Expedition Pipeline Banner -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pb-16 reveal-on-scroll">
+          <div class="glass-card-emerald rounded-3xl p-6 sm:p-10 relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div class="max-w-2xl space-y-2.5 relative z-10">
+              <span class="inline-block text-[11px] font-mono uppercase tracking-widest px-3 py-1 rounded-full bg-champagne-400/15 text-champagne-300 border border-champagne-400/30">
+                Git-Structured Voyage Command Center
+              </span>
+              <h3 class="text-2xl sm:text-3xl font-bold text-white">Stage Draft Ideas, Commit Bookings & Merge Trip Branches</h3>
+              <p class="text-slate-300 text-sm sm:text-base">
+                Move tasks from <code class="text-champagne-300 font-mono">Working Directory</code> to <code class="text-aqua-300 font-mono">Staging Area</code> and lock them into your <code class="text-emerald-300 font-mono">Repository</code>—with Stash, Revert, Amend, and Local Gemma 3 AI commit summaries.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3 relative z-10">
+              <button onclick="navigateTo('tasks')" class="px-5 py-3 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-bold text-sm flex items-center gap-2 transition-all">
+                <i data-lucide="git-pull-request" class="w-4 h-4"></i> Open My Tasks
+              </button>
+              <button onclick="navigateTo('packages')" class="px-5 py-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-white font-semibold text-sm flex items-center gap-2 transition-all">
+                <i data-lucide="sparkles" class="w-4 h-4 text-aqua-400"></i> Browse Packages
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 2: DESTINATIONS (SEARCH, FILTERS, PINS & DETAILS) -->
+      <!-- ========================================================= -->
+      <section id="section-destinations" class="page-section">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-10 space-y-8">
+          <!-- Section Header -->
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div>
+              <div class="text-xs font-mono uppercase tracking-[0.2em] text-aqua-400 mb-2">Global Atlas</div>
+              <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Extraordinary Destinations</h1>
+              <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl">
+                Filter across alpine peaks, crystal atolls, ancient cultural capitals, and sub-arctic wonders. Pin favorites directly to your sidebar or stage tasks for any destination.
+              </p>
+            </div>
+
+            <!-- Real-time Search Input -->
+            <div class="relative w-full lg:w-80">
+              <i data-lucide="search" class="w-4 h-4 text-aqua-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                type="text"
+                id="dest-search-input"
+                placeholder="Search Hunza, Alps, Kyoto..."
+                oninput="filterDestinations()"
+                class="w-full pl-10 pr-4 py-3 rounded-xl bg-midnight-800/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white placeholder-slate-400 transition-colors"
+              />
+            </div>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap items-center gap-2.5" id="dest-category-filters">
+            <button data-cat="all" onclick="setDestCategory('all')" class="cat-pill px-4 py-2 rounded-full text-xs font-semibold bg-aqua-400 text-midnight-950 transition-all">All Destinations (8)</button>
+            <button data-cat="mountains" onclick="setDestCategory('mountains')" class="cat-pill px-4 py-2 rounded-full text-xs font-semibold glass-panel text-slate-300 hover:text-white transition-all">Mountains</button>
+            <button data-cat="beaches" onclick="setDestCategory('beaches')" class="cat-pill px-4 py-2 rounded-full text-xs font-semibold glass-panel text-slate-300 hover:text-white transition-all">Beaches</button>
+            <button data-cat="cities" onclick="setDestCategory('cities')" class="cat-pill px-4 py-2 rounded-full text-xs font-semibold glass-panel text-slate-300 hover:text-white transition-all">Cities</button>
+            <button data-cat="nature" onclick="setDestCategory('nature')" class="cat-pill px-4 py-2 rounded-full text-xs font-semibold glass-panel text-slate-300 hover:text-white transition-all">Nature</button>
+            <button data-cat="adventure" onclick="setDestCategory('adventure')" class="cat-pill px-4 py-2 rounded-full text-xs font-semibold glass-panel text-slate-300 hover:text-white transition-all">Adventure</button>
+          </div>
+
+          <!-- Destinations Grid -->
+          <div id="destinations-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <!-- Empty Search Fallback -->
+          <div id="dest-empty-state" class="hidden glass-panel rounded-2xl p-12 text-center space-y-3">
+            <i data-lucide="compass" class="w-10 h-10 text-aqua-400 mx-auto"></i>
+            <h3 class="text-lg font-bold text-white">No matching destinations found</h3>
+            <p class="text-sm text-slate-400">Try clearing your search term or switching back to all categories.</p>
+            <button onclick="resetDestinationFilters()" class="px-4 py-2 rounded-xl bg-aqua-400/20 text-aqua-300 border border-aqua-400/30 text-xs font-semibold">Reset Filters</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 3: TRAVEL PACKAGES                                -->
+      <!-- ========================================================= -->
+      <section id="section-packages" class="page-section">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-10 space-y-8">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="text-xs font-mono uppercase tracking-[0.2em] text-champagne-400 mb-2">Bespoke Itineraries</div>
+              <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Curated Travel Packages</h1>
+              <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl">
+                All-inclusive private expeditions crafted with local specialists, boutique eco-lodges, and seamless logistics. Stage any package directly into your Trip Pipeline.
+              </p>
+            </div>
+            <div class="glass-panel px-4 py-2.5 rounded-xl text-xs text-champagne-300 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-aqua-400"></i>
+              <span>Flexible Rescheduling & 24/7 Concierge Included</span>
+            </div>
+          </div>
+
+          <div id="packages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 4: MY TASKS — GIT-STYLE TRAVEL PIPELINE WORKSPACE -->
+      <!-- ========================================================= -->
+      <section id="section-tasks" class="page-section">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-10 space-y-7">
+          <!-- Header & Branch Controls -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-mono uppercase tracking-[0.2em] text-aqua-400 mb-1.5 flex items-center gap-2">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                <span>Structured Travel Task Pipeline • Cloud Native Workflow</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl font-extrabold text-white">My Trip Tasks & Commit Pipeline</h1>
+              <p class="text-slate-300 text-sm mt-1">
+                Move travel tasks from <strong class="text-champagne-300">Working Directory (Drafts)</strong> → <strong class="text-aqua-300">Staging Area (Ready to Book)</strong> → <strong class="text-emerald-300">Repository (Confirmed)</strong>. Persisted in localStorage.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="openNewProjectModal()" class="px-3.5 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 border border-aqua-400/35 text-aqua-300 text-xs font-semibold flex items-center gap-2 transition-all">
+                <i data-lucide="git-branch-plus" class="w-4 h-4"></i> New Trip Branch
+              </button>
+              <button id="merge-branch-btn" onclick="mergeActiveBranchToMain()" class="hidden px-3.5 py-2.5 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 text-xs font-bold items-center gap-2 transition-all">
+                <i data-lucide="git-merge" class="w-4 h-4"></i> Merge into main
+              </button>
+              <button onclick="openRecipesModal()" class="px-3.5 py-2.5 rounded-xl glass-panel hover:border-aqua-400/45 text-slate-200 text-xs font-semibold flex items-center gap-2 transition-all">
+                <i data-lucide="life-buoy" class="w-4 h-4 text-aqua-400"></i> Recovery Recipes
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress, Repository Telemetry & Stash Metrics -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="glass-card-emerald rounded-2xl p-4 md:col-span-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-champagne-300">Itinerary Commit Readiness</span>
+                <span id="task-progress-percent" class="text-lg font-extrabold font-mono text-aqua-400">0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-midnight-950/90 overflow-hidden border border-white/10">
+                <div id="task-progress-bar" class="h-full bg-gradient-to-r from-forest-600 via-aqua-400 to-champagne-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-300 mt-2.5">
+                <span id="task-progress-summary">0 of 0 tasks committed</span>
+                <span id="active-project-label" class="font-mono text-aqua-300">HEAD -> all branches</span>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 md:col-span-2 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+                <i data-lucide="file-edit" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div id="stat-draft-tasks" class="text-xl font-extrabold text-white font-mono">0</div>
+                <div class="text-[11px] text-slate-400">Drafts (Working)</div>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 md:col-span-2 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-aqua-400/15 border border-aqua-400/30 flex items-center justify-center text-aqua-300 shrink-0">
+                <i data-lucide="list-checks" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div id="stat-staged-tasks" class="text-xl font-extrabold text-aqua-400 font-mono">0</div>
+                <div class="text-[11px] text-slate-400">Staged (Index)</div>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 md:col-span-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-400/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                  <i data-lucide="archive" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div id="stat-stashed-tasks" class="text-xl font-extrabold text-champagne-300 font-mono">0</div>
+                  <div class="text-[11px] text-slate-400">Stashed (Shelved)</div>
+                </div>
+              </div>
+              <button onclick="popStashedTasks()" title="git stash pop — Restore shelved tasks" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-champagne-400 hover:text-midnight-950 text-[11px] font-mono text-champagne-300 transition-colors">
+                stash pop
+              </button>
+            </div>
+          </div>
+
+          <!-- Branch Switcher Strip (main + feature branches) -->
+          <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2" id="task-project-pills">
+              <!-- Populated dynamically -->
+            </div>
+            <div id="selected-project-actions" class="hidden items-center gap-2">
+              <button onclick="renameActiveProject()" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs text-champagne-300 flex items-center gap-1">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Rename Branch
+              </button>
+              <button onclick="deleteActiveProject()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 flex items-center gap-1">
+                <i data-lucide="trash" class="w-3.5 h-3.5"></i> Delete Branch
+              </button>
+            </div>
+          </div>
+
+          <!-- Add New Travel Task Composer (with Conventional Commit Prefixes) -->
+          <form id="add-task-form" onsubmit="handleAddTask(event)" class="glass-panel rounded-2xl p-4 sm:p-5 border border-aqua-400/25 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-2">
+                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Commit Type</label>
+                <select id="new-task-type" class="w-full px-3 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-xs font-mono text-aqua-300">
+                  <option value="feat">feat: Excursion</option>
+                  <option value="fix">fix: Schedule Fix</option>
+                  <option value="docs">docs: Visa & Docs</option>
+                  <option value="chore">chore: Flight/Pack</option>
+                </select>
+              </div>
+              <div class="md:col-span-4">
+                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Imperative Task Description *</label>
+                <input type="text" id="new-task-title" required placeholder="e.g., book Gilgit window seats & Eagle's Nest suite..." class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white placeholder-slate-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Trip Branch</label>
+                <select id="new-task-project" class="w-full px-3 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-xs font-mono text-white">
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Initial Stage</label>
+                <select id="new-task-stage" class="w-full px-3 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-xs text-white">
+                  <option value="working">Working Dir (Draft)</option>
+                  <option value="staged">Staging Area (Ready)</option>
+                  <option value="committed">Repository (Locked)</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Priority</label>
+                <select id="new-task-priority" class="w-full px-3 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-xs text-white">
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                  <label class="text-xs text-slate-400">Target Date:</label>
+                  <input type="date" id="new-task-date" class="px-3 py-1.5 rounded-lg bg-midnight-900/90 border border-white/15 text-xs text-slate-200 focus:border-aqua-400 focus:outline-none" />
+                </div>
+                <span class="text-[11px] text-slate-400 hidden sm:inline">Tip: Use imperative mood (e.g., <code class="text-aqua-300 font-mono">add glacier tour</code>, not <code class="text-slate-500 font-mono">added</code>)</span>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-aqua-400 to-emerald-400 hover:from-aqua-300 hover:to-emerald-300 text-midnight-950 font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-aqua-400/15 transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add to Trip Workspace
+              </button>
+            </div>
+          </form>
+
+          <!-- Search & Stage View Filter Strip -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-tfilter="all" onclick="setTaskStatusFilter('all')" class="tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-aqua-400 text-midnight-950">All Pipeline</button>
+              <button data-tfilter="working" onclick="setTaskStatusFilter('working')" class="tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-panel text-slate-300 hover:text-white">1. Working Dir</button>
+              <button data-tfilter="staged" onclick="setTaskStatusFilter('staged')" class="tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-panel text-slate-300 hover:text-white">2. Staging Area</button>
+              <button data-tfilter="committed" onclick="setTaskStatusFilter('committed')" class="tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-panel text-slate-300 hover:text-white">3. Repository</button>
+              <button data-tfilter="stashed" onclick="setTaskStatusFilter('stashed')" class="tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-panel text-slate-300 hover:text-white">Stashed</button>
+            </div>
+
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="task-search-input" oninput="renderTasksPipeline()" placeholder="git status / filter tasks..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-midnight-800/90 border border-white/10 text-xs text-white placeholder-slate-400 focus:border-aqua-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- THREE-STAGE GIT PIPELINE BOARD (WORKING DIR -> STAGING -> REPOSITORY) -->
+          <div id="pipeline-columns-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Column 1: Working Directory (Draft Ideas) -->
+            <div class="glass-panel rounded-2xl p-4 border-t-2 border-t-amber-400/70 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">01 • Working Directory</div>
+                    <h3 class="text-base font-bold text-white">Draft Trip Ideas</h3>
+                  </div>
+                  <button onclick="stageAllWorkingTasks()" title="git add . (Stage all drafts)" class="px-2.5 py-1 rounded-lg bg-aqua-400/15 hover:bg-aqua-400 text-aqua-300 hover:text-midnight-950 border border-aqua-400/30 text-[11px] font-mono font-semibold transition-colors">
+                    git add .
+                  </button>
+                </div>
+                <div id="col-working-list" class="space-y-2.5 min-h-[160px]"></div>
+              </div>
+              <div class="text-[11px] text-slate-400 border-t border-white/[0.07] pt-2.5 font-mono">
+                Unstaged edits • Click <span class="text-aqua-300">Stage</span> or <span class="text-champagne-300">Stash</span>
+              </div>
+            </div>
+
+            <!-- Column 2: Staging Area (Index / Ready to Book) -->
+            <div class="glass-card-emerald rounded-2xl p-4 border-t-2 border-t-aqua-400 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-aqua-300">02 • Staging Area (Index)</div>
+                    <h3 class="text-base font-bold text-white">Ready to Commit / Book</h3>
+                  </div>
+                  <button onclick="commitAllStagedTasks()" title="git commit -m (Lock all staged bookings)" class="px-2.5 py-1 rounded-lg bg-aqua-400 hover:bg-aqua-300 text-midnight-950 text-[11px] font-mono font-bold transition-colors">
+                    git commit
+                  </button>
+                </div>
+                <div id="col-staged-list" class="space-y-2.5 min-h-[160px]"></div>
+              </div>
+              <div class="text-[11px] text-slate-300 border-t border-white/[0.08] pt-2.5 font-mono">
+                Inspected via <span class="text-aqua-300">git diff --staged</span>
+              </div>
+            </div>
+
+            <!-- Column 3: Repository (.git / Confirmed & Locked) -->
+            <div class="glass-panel rounded-2xl p-4 border-t-2 border-t-emerald-400 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">03 • Repository (.git)</div>
+                    <h3 class="text-base font-bold text-white">Confirmed Snapshots</h3>
+                  </div>
+                  <button onclick="amendLastCommittedTask()" title="git commit --amend (Edit last committed booking)" class="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-champagne-400 text-champagne-300 hover:text-midnight-950 border border-white/10 text-[11px] font-mono transition-colors">
+                    --amend
+                  </button>
+                </div>
+                <div id="col-committed-list" class="space-y-2.5 min-h-[160px]"></div>
+              </div>
+              <div class="text-[11px] text-slate-400 border-t border-white/[0.07] pt-2.5 font-mono">
+                Locked history • Safe undo via <span class="text-rose-300">git revert</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Workspace Row: Local Gemma 3 AI Commit Drafter + .gitignore Travel Guardrails + Commit Log -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+            <!-- Local Gemma 3 AI Travel Mentor (Ollama 8GB RAM Preset) -->
+            <div class="glass-panel rounded-3xl p-5 sm:p-6 lg:col-span-6 border border-aqua-400/25 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-forest-800 border border-aqua-400/35 flex items-center justify-center text-aqua-400">
+                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-aqua-400">Local AI Mentor • Ollama gemma3:4b (8 GB RAM)</div>
+                    <h3 class="text-base font-bold text-white">Draft Itinerary Commit Summary</h3>
+                  </div>
+                </div>
+                <button onclick="generateGemmaCommitSummary()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-aqua-400 to-emerald-400 hover:from-aqua-300 hover:to-emerald-300 text-midnight-950 font-bold text-xs flex items-center gap-1.5 transition-all">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Run Gemma Draft
+                </button>
+              </div>
+
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Pipes your staged travel bookings into local <code class="text-aqua-300 font-mono">gemma3:4b</code> (<code class="text-champagne-300 font-mono">num_ctx 2048</code>, port <code class="text-slate-200 font-mono">11434</code>) so your itinerary notes stay 100% offline on your laptop:
+              </p>
+
+              <div class="p-3.5 rounded-2xl bg-midnight-950/90 border border-aqua-400/20 font-mono text-xs space-y-2">
+                <div class="text-[11px] text-slate-400">$ git diff --staged | ollama run gemma3:4b "Summarize staged trip bookings"</div>
+                <div id="gemma-draft-output" class="text-aqua-300 font-semibold leading-relaxed">
+                  &gt;&gt;&gt; Ready. Stage one or more travel tasks and click "Run Gemma Draft" to generate a clean conventional commit message.
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">Model footprint: ~3.3 GB RAM • Zero cloud API fees</span>
+                <button onclick="copyToClipboard(document.getElementById('gemma-draft-output').textContent)" class="text-xs font-mono text-champagne-300 hover:text-aqua-300 flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Draft
+                </button>
+              </div>
+            </div>
+
+            <!-- .gitignore Travel Guardrails (Excluded / Do-Not-Pack / Budget Guardrails) -->
+            <div class="glass-panel rounded-3xl p-5 sm:p-6 lg:col-span-6 border border-champagne-400/25 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-forest-800 border border-champagne-400/35 flex items-center justify-center text-champagne-400">
+                    <i data-lucide="eye-off" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-champagne-400">.gitignore • Trip Guardrails & Exclusions</div>
+                    <h3 class="text-base font-bold text-white">Do-Not-Pack, Excluded Items & Secret Hygiene</h3>
+                  </div>
+                </div>
+                <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">Never Commit Secrets</span>
+              </div>
+
+              <form onsubmit="handleAddIgnoreRule(event)" class="flex gap-2">
+                <input type="text" id="new-ignore-input" placeholder="e.g., passport_scan.pdf, overweight_luggage/, impulse_shopping..." class="flex-1 px-3.5 py-2 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-champagne-400 focus:outline-none text-xs font-mono text-white" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-champagne-400 hover:bg-champagne-300 text-midnight-950 font-bold text-xs">
+                  Add Rule
+                </button>
+              </form>
+
+              <div id="gitignore-list" class="flex flex-wrap gap-2 max-h-28 overflow-y-auto">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="text-[11px] text-slate-400 border-t border-white/[0.08] pt-2.5 flex items-center justify-between">
+                <span>Blocked from public itinerary exports (<code class="text-champagne-300 font-mono">.env</code>, private keys, heavy gear)</span>
+                <span id="ignore-count-label" class="font-mono text-champagne-300">0 rules</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Commit Log History (git log --oneline --graph) -->
+          <div class="glass-panel rounded-2xl p-5 border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <i data-lucide="git-commit" class="w-4 h-4 text-aqua-400"></i>
+                <h3 class="text-sm font-bold text-white font-mono">git log --oneline --graph --all (Recent Booking Snapshots)</h3>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">Click revert on any commit to roll back safely</span>
+            </div>
+            <div id="git-commit-log-list" class="space-y-1.5 font-mono text-xs max-h-48 overflow-y-auto">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 5: ABOUT US                                       -->
+      <!-- ========================================================= -->
+      <section id="section-about" class="page-section">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-12 space-y-12">
+          <!-- Hero Story -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-900/70 border border-champagne-400/30 text-xs text-champagne-300">
+                <i data-lucide="compass" class="w-3.5 h-3.5"></i> Founded 2021 • Zurich & Islamabad
+              </div>
+              <h1 class="text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+                Reimagining Global Exploration in <span class="text-gradient-luxury font-serif">Three Dimensions</span>
+              </h1>
+              <p class="text-slate-300 leading-relaxed text-sm sm:text-base">
+                WANDERLUST 3D was born from a simple conviction: choosing your next journey should feel as awe-inspiring as standing on a Karakoram ridge at dawn. By pairing spatial WebGL cartography with Git-inspired itinerary version control and deeply vetted local hospitality, we connect discerning travelers with Earth's rarest landscapes.
+              </p>
+              <div class="grid grid-cols-3 gap-4 pt-2">
+                <div class="glass-panel p-4 rounded-2xl">
+                  <div class="text-2xl font-extrabold text-aqua-400 font-mono">100%</div>
+                  <div class="text-xs text-slate-400 mt-1">Carbon-Balanced Routes</div>
+                </div>
+                <div class="glass-panel p-4 rounded-2xl">
+                  <div class="text-2xl font-extrabold text-champagne-400 font-mono">34</div>
+                  <div class="text-xs text-slate-400 mt-1">Local Expedition Leads</div>
+                </div>
+                <div class="glass-panel p-4 rounded-2xl">
+                  <div class="text-2xl font-extrabold text-white font-mono">24/7</div>
+                  <div class="text-xs text-slate-400 mt-1">Satellite Concierge</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5">
+              <div class="tilt-wrapper">
+                <div class="tilt-card glass-card-emerald rounded-3xl overflow-hidden p-3">
+                  <img
+                    src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85"
+                    alt="Alpine Expedition Peaks"
+                    class="w-full h-80 object-cover rounded-2xl"
+                    onerror="handleImgFallback(this, 'Alpine Expedition')"
+                  />
+                  <div class="p-4">
+                    <div class="text-xs font-mono text-aqua-400 uppercase">Philosophy</div>
+                    <div class="text-base font-bold text-white mt-1">Low-Impact, High-Wonder Expeditions</div>
+                    <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                      Every itinerary supports family-owned mountain lodges, marine reef conservation, and heritage preservation across 4 continents.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Three Pillars -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-panel rounded-2xl p-6 space-y-3 border-t-2 border-t-aqua-400">
+              <div class="w-11 h-11 rounded-xl bg-aqua-400/15 flex items-center justify-center text-aqua-400">
+                <i data-lucide="globe-2" class="w-5 h-5"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white">Spatial Discovery</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Preview topography, elevation corridors, and seasonal light windows on our interactive 3D Earth before locking in dates.
+              </p>
+            </div>
+            <div class="glass-panel rounded-2xl p-6 space-y-3 border-t-2 border-t-champagne-400">
+              <div class="w-11 h-11 rounded-xl bg-champagne-400/15 flex items-center justify-center text-champagne-400">
+                <i data-lucide="git-merge" class="w-5 h-5"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white">Version-Controlled Trips</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Experiment with side-trip branches, stash tentative ideas, and commit confirmed reservations with zero lost details.
+              </p>
+            </div>
+            <div class="glass-panel rounded-2xl p-6 space-y-3 border-t-2 border-t-emerald-400">
+              <div class="w-11 h-11 rounded-xl bg-emerald-400/15 flex items-center justify-center text-emerald-400">
+                <i data-lucide="leaf" class="w-5 h-5"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white">Regenerative Footprints</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Direct community revenue sharing and certified alpine & marine stewardship built into every journey.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 6: CONTACT US                                     -->
+      <!-- ========================================================= -->
+      <section id="section-contact" class="page-section">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-12">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Concierge Info -->
+            <div class="lg:col-span-5 space-y-6">
+              <div>
+                <div class="text-xs font-mono uppercase tracking-[0.2em] text-aqua-400 mb-2">Private Concierge</div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Design Your Custom Odyssey</h1>
+                <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                  Share your preferred destination, travel window, and pace. Our expedition architects respond within 4 hours with a tailored 3D route proposal.
+                </p>
+              </div>
+
+              <div class="space-y-4">
+                <div class="glass-panel p-4 rounded-2xl flex items-start gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-forest-800 border border-aqua-400/30 flex items-center justify-center text-aqua-400 shrink-0">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-400">Expedition Desk</div>
+                    <div class="text-sm font-semibold text-white">concierge@wanderlust3d.world</div>
+                  </div>
+                </div>
+
+                <div class="glass-panel p-4 rounded-2xl flex items-start gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-forest-800 border border-champagne-400/30 flex items-center justify-center text-champagne-400 shrink-0">
+                    <i data-lucide="phone-call" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-400">Global Satellite Line</div>
+                    <div class="text-sm font-semibold text-white">+41 44 580 29 10 • +92 51 844 1920</div>
+                  </div>
+                </div>
+
+                <div class="glass-panel p-4 rounded-2xl flex items-start gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-forest-800 border border-aqua-400/30 flex items-center justify-center text-aqua-400 shrink-0">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-400">Studios</div>
+                    <div class="text-sm font-semibold text-white">Bahnhofstrasse 42, Zurich & Karimabad, Hunza</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Validated Contact Form -->
+            <div class="lg:col-span-7">
+              <form id="contact-form" onsubmit="handleContactSubmit(event)" novalidate class="glass-panel rounded-3xl p-6 sm:p-8 space-y-5 border border-white/15">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Full Name *</label>
+                    <input type="text" id="contact-name" placeholder="Elena Rostova" class="w-full px-4 py-3 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white" />
+                    <p id="err-name" class="text-xs text-rose-400 mt-1 hidden">Please enter your full name (at least 2 characters).</p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address *</label>
+                    <input type="email" id="contact-email" placeholder="elena@domain.com" class="w-full px-4 py-3 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white" />
+                    <p id="err-email" class="text-xs text-rose-400 mt-1 hidden">Please enter a valid email address.</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Destination or Package</label>
+                    <select id="contact-destination" class="w-full px-4 py-3 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white">
+                      <option value="Custom Multi-Country Expedition">Custom Multi-Country Expedition</option>
+                      <option value="Hunza Valley — Karakoram Sky Sanctuary">Hunza Valley — Karakoram Sky Sanctuary</option>
+                      <option value="Skardu — Shangri-La & Deosai Plateau">Skardu — Shangri-La & Deosai Plateau</option>
+                      <option value="Switzerland — Glacier Express & Zermatt">Switzerland — Glacier Express & Zermatt</option>
+                      <option value="Maldives — Baa Atoll Overwater Reserve">Maldives — Baa Atoll Overwater Reserve</option>
+                      <option value="Japan — Kyoto Temples & Alpine Trail">Japan — Kyoto Temples & Alpine Trail</option>
+                      <option value="Turkey — Cappadocia & Turquoise Coast">Turkey — Cappadocia & Turquoise Coast</option>
+                      <option value="Italy — Dolomites & Amalfi Yacht">Italy — Dolomites & Amalfi Yacht</option>
+                      <option value="Iceland — Highlands & Aurora Glass">Iceland — Highlands & Aurora Glass</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Preferred Travel Date</label>
+                    <input type="date" id="contact-date" class="w-full px-4 py-3 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1.5">Voyage Preferences & Notes *</label>
+                  <textarea id="contact-message" rows="4" placeholder="Tell us about group size, desired pace, photography interests, or private lodge requests..." class="w-full px-4 py-3 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white"></textarea>
+                  <p id="err-message" class="text-xs text-rose-400 mt-1 hidden">Please share a brief note (at least 10 characters).</p>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-aqua-400 to-emerald-400 hover:from-aqua-300 hover:to-emerald-300 text-midnight-950 font-bold text-sm flex items-center justify-center gap-2 shadow-xl shadow-aqua-400/20 transition-all">
+                  <i data-lucide="send" class="w-4 h-4"></i> Send Expedition Enquiry
+                </button>
+
+                <!-- Success Confirmation Banner -->
+                <div id="contact-success-banner" class="hidden p-4 rounded-2xl bg-forest-800/80 border border-aqua-400/40 text-aqua-200 text-sm flex items-start gap-3">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-aqua-400 shrink-0 mt-0.5"></i>
+                  <div>
+                    <div class="font-bold text-white">Expedition Dossier Received!</div>
+                    <p id="contact-success-text" class="text-xs text-slate-200 mt-0.5">Thank you! Our travel architect will contact you shortly with a bespoke itinerary.</p>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Minimal Luxury Footer -->
+    <footer class="border-t border-white/[0.07] py-6 px-4 sm:px-8 lg:px-12 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <span class="font-serif font-bold text-white">WANDERLUST <span class="text-aqua-400">3D</span></span>
+        <span>• Spatial Travel & Git-Structured Expedition Atelier</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <button onclick="navigateTo('explore')" class="hover:text-aqua-300 transition-colors">Explore</button>
+        <button onclick="navigateTo('destinations')" class="hover:text-aqua-300 transition-colors">Destinations</button>
+        <button onclick="navigateTo('packages')" class="hover:text-aqua-300 transition-colors">Packages</button>
+        <button onclick="navigateTo('tasks')" class="hover:text-aqua-300 transition-colors">My Tasks</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: DESTINATION DETAIL VIEW                          -->
+  <!-- ========================================================= -->
+  <div id="destination-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-midnight-950/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-aqua-400/30 relative">
+      <button onclick="closeDestinationModal()" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-midnight-950/80 hover:bg-midnight-900 border border-white/15 flex items-center justify-center text-slate-200 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div id="destination-modal-content">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: CREATE NEW TRIP BRANCH                           -->
+  <!-- ========================================================= -->
+  <div id="new-project-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-midnight-950/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-md rounded-3xl border border-aqua-400/30 p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-forest-800 border border-aqua-400/35 flex items-center justify-center text-aqua-400">
+            <i data-lucide="git-branch-plus" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">New Trip Branch</h3>
+            <p class="text-xs text-slate-400">Isolate a new journey branch before merging into main</p>
+          </div>
+        </div>
+        <button onclick="closeNewProjectModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleCreateProject(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Trip Branch Name *</label>
+          <input type="text" id="project-name-input" required placeholder="e.g., branch/japan-cherry-blossom" class="w-full px-4 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm font-mono text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Primary Destination</label>
+          <select id="project-dest-select" class="w-full px-4 py-2.5 rounded-xl bg-midnight-900/90 border border-white/15 focus:border-aqua-400 focus:outline-none text-sm text-white">
+            <option value="Hunza Valley">Hunza Valley, Pakistan</option>
+            <option value="Skardu">Skardu, Pakistan</option>
+            <option value="Switzerland">Switzerland</option>
+            <option value="Maldives">Maldives</option>
+            <option value="Japan">Japan</option>
+            <option value="Turkey">Turkey</option>
+            <option value="Italy">Italy</option>
+            <option value="Iceland">Iceland</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeNewProjectModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/[0.06]">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-aqua-400 hover:bg-aqua-300 text-midnight-950 font-bold text-xs">git switch -c</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: TRAVEL RECOVERY RECIPES (PART 6 PLAYBOOKS)       -->
+  <!-- ========================================================= -->
+  <div id="recipes-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-midnight-950/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl border border-champagne-400/30 p-6 space-y-5 relative">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-champagne-400">Travel Safety & Recovery Recipes</span>
+          <h3 class="text-lg font-bold text-white">Quick Fixes for Common Trip Planning Situations</h3>
+        </div>
+        <button onclick="closeRecipesModal()" class="w-9 h-9 rounded-full bg-white/[0.06] flex items-center justify-center text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+        <div class="p-4 rounded-2xl bg-midnight-950/80 border border-white/10 space-y-2">
+          <div class="font-bold text-aqua-300">1. Added a task to main by mistake?</div>
+          <p class="text-slate-300">Create a new trip branch (<code class="text-aqua-300 font-mono">git switch -c</code>) to move your draft off the master itinerary.</p>
+          <button onclick="closeRecipesModal(); openNewProjectModal();" class="px-3 py-1.5 rounded-lg bg-forest-800 text-aqua-300 font-mono text-[11px]">Create Feature Branch</button>
+        </div>
+        <div class="p-4 rounded-2xl bg-midnight-950/80 border border-white/10 space-y-2">
+          <div class="font-bold text-champagne-300">2. Typo in last committed booking?</div>
+          <p class="text-slate-300">Use <code class="text-champagne-300 font-mono">git commit --amend</code> to update your latest confirmed snapshot cleanly.</p>
+          <button onclick="closeRecipesModal(); amendLastCommittedTask();" class="px-3 py-1.5 rounded-lg bg-white/[0.08] text-champagne-300 font-mono text-[11px]">Run --amend</button>
+        </div>
+        <div class="p-4 rounded-2xl bg-midnight-950/80 border border-white/10 space-y-2">
+          <div class="font-bold text-rose-300">3. Need to cancel a confirmed booking?</div>
+          <p class="text-slate-300">Never erase history silently—click <code class="text-rose-300 font-mono">revert</code> on any Repository item to log a clean rollback.</p>
+          <button onclick="closeRecipesModal(); setTaskStatusFilter('committed');" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 font-mono text-[11px]">View Repository</button>
+        </div>
+        <div class="p-4 rounded-2xl bg-midnight-950/80 border border-white/10 space-y-2">
+          <div class="font-bold text-emerald-300">4. Shelve half-done ideas for later?</div>
+          <p class="text-slate-300">Click <code class="text-emerald-300 font-mono">stash</code> on any Working Directory task, and restore anytime via <code class="text-emerald-300 font-mono">stash pop</code>.</p>
+          <button onclick="closeRecipesModal(); popStashedTasks();" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 font-mono text-[11px]">Run stash pop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC & THREE.JS 3D ENGINE         -->
+  <!-- ========================================================= -->
+  <script>
+    /* -----------------------------------------------------------
+     * 1. GLOBAL DATA CATALOG (DESTINATIONS, PACKAGES & DEFAULTS)
+     * ----------------------------------------------------------- */
+    const DESTINATIONS = [
+      {
+        id: 'hunza',
+        name: 'Hunza Valley',
+        country: 'Pakistan',
+        region: 'Gilgit-Baltistan • Karakoram',
+        category: 'mountains',
+        elevation: '2,438m',
+        bestSeason: 'Apr – Oct',
+        rating: 4.98,
+        priceFrom: '$1,450',
+        coords: { lat: 36.3167, lon: 74.6500 },
+        image: 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=900&q=80',
+        summary: 'Terraced apricot orchards framed by 7,000-meter granite spires including Rakaposhi, Ultar Sar, and Ladyfinger Peak.',
+        highlights: ['Baltit & Altit Heritage Forts', 'Attabad Turquoise Lake Cruise', 'Passu Cones & Hussaini Suspension Bridge', 'Eagle’s Nest Sunrise Stargazing']
+      },
+      {
+        id: 'skardu',
+        name: 'Skardu & Deosai',
+        country: 'Pakistan',
+        region: 'Baltistan • High Himalayas',
+        category: 'adventure',
+        elevation: '2,228m',
+        bestSeason: 'May – Sep',
+        rating: 4.96,
+        priceFrom: '$1,620',
+        coords: { lat: 35.2971, lon: 75.6333 },
+        image: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=900&q=80',
+        summary: 'Gateway to K2 and the 4,114-meter Deosai Plains—Earth’s second-highest alpine plateau with mirror glacial lakes.',
+        highlights: ['Shangrila & Upper Kachura Lakes', 'Deosai Land of Giants Safari', 'Sarfaranga Cold Desert Dunes', 'Shigar Fort Heritage Stay']
+      },
+      {
+        id: 'switzerland',
+        name: 'Zermatt & Swiss Alps',
+        country: 'Switzerland',
+        region: 'Valais • Pennine Alps',
+        category: 'mountains',
+        elevation: '1,620m',
+        bestSeason: 'Year-Round',
+        rating: 4.99,
+        priceFrom: '$3,490',
+        coords: { lat: 46.0207, lon: 7.7491 },
+        image: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=900&q=80',
+        summary: 'Car-free alpine village beneath the iconic Matterhorn pyramid, linked by panoramic cogwheel railways and glacier lodges.',
+        highlights: ['Gornergrat 3,089m Summit Train', 'Glacier Express Panoramic First Class', 'Riffelsee Matterhorn Reflection Hike', 'Private Alpine Chalet Spa']
+      },
+      {
+        id: 'maldives',
+        name: 'Baa Atoll Reserve',
+        country: 'Maldives',
+        region: 'UNESCO Biosphere • Indian Ocean',
+        category: 'beaches',
+        elevation: '2m',
+        bestSeason: 'Nov – Apr',
+        rating: 4.97,
+        priceFrom: '$4,150',
+        coords: { lat: 5.1142, lon: 73.0815 },
+        image: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=900&q=80',
+        summary: 'Overwater timber villas suspended above bioluminescent coral lagoons and seasonal manta ray sanctuaries.',
+        highlights: ['Hanifaru Bay Manta Snorkeling', 'Private Sandbank Starlight Dinner', 'Overwater Glass-Floor Observatory', 'Submarine Coral Reef Expedition']
+      },
+      {
+        id: 'japan',
+        name: 'Kyoto & Japanese Alps',
+        country: 'Japan',
+        region: 'Kansai & Chubu • Honshu',
+        category: 'cities',
+        elevation: '350m',
+        bestSeason: 'Mar – May, Oct – Nov',
+        rating: 4.98,
+        priceFrom: '$3,180',
+        coords: { lat: 35.0116, lon: 135.7681 },
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
+        summary: 'Thousand-year cedar shrines, private Zen tea pavilions, and bullet-train access into misty Hakuba mountain trails.',
+        highlights: ['Fushimi Inari Dawn Torii Walk', 'Private Arashiyama Bamboo Tea Ceremony', 'Kamikochi Alpine Valley Hike', 'Traditional Kaiseki Ryokan Stay']
+      },
+      {
+        id: 'turkey',
+        name: 'Cappadocia & Lycia',
+        country: 'Turkey',
+        region: 'Central Anatolia & Turquoise Coast',
+        category: 'adventure',
+        elevation: '1,010m',
+        bestSeason: 'Apr – Jun, Sep – Oct',
+        rating: 4.95,
+        priceFrom: '$2,190',
+        coords: { lat: 38.6431, lon: 34.8289 },
+        image: 'https://images.unsplash.com/photo-1641128324972-af3212f0f6bd?auto=format&fit=crop&w=900&q=80',
+        summary: 'Volcanic fairy chimneys, subterranean Byzantine cities, and sunrise hot-air balloon flights over Göreme valleys.',
+        highlights: ['Private Sunrise Balloon Flight', 'Carved Stone Cave Suite in Uchisar', 'Kaymakli Underground City Tour', 'Gulet Yacht Sail on Turquoise Coast']
+      },
+      {
+        id: 'italy',
+        name: 'Dolomites & Amalfi',
+        country: 'Italy',
+        region: 'South Tyrol & Campania',
+        category: 'nature',
+        elevation: '2,518m',
+        bestSeason: 'May – Oct',
+        rating: 4.97,
+        priceFrom: '$3,290',
+        coords: { lat: 46.5405, lon: 12.1357 },
+        image: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=900&q=80',
+        summary: 'Pale limestone spires glowing rose-pink at alpenglow paired with cliffside lemon groves along the Tyrrhenian Sea.',
+        highlights: ['Seceda Ridgeline & Alpe di Siusi', 'Lago di Braies Dawn Rowboat', 'Private Riva Boat to Capri', 'Ravello Cliffside Villa Tasting']
+      },
+      {
+        id: 'iceland',
+        name: 'Highlands & Aurora',
+        country: 'Iceland',
+        region: 'Landmannalaugar & South Coast',
+        category: 'nature',
+        elevation: '600m',
+        bestSeason: 'Sep – Mar, Jun – Aug',
+        rating: 4.96,
+        priceFrom: '$3,640',
+        coords: { lat: 64.9631, lon: -19.0208 },
+        image: 'https://images.unsplash.com/photo-1504893524553-b855bce32c67?auto=format&fit=crop&w=900&q=80',
+        summary: 'Rhyolite lava mountains, sapphire ice caves beneath Vatnajökull, and panoramic glass igloos under solar storms.',
+        highlights: ['Jökulsárlón Glacier Lagoon Zodiac', 'Super-Jeep Highland F-Road Expedition', 'Private Geothermal Lagoon Soak', 'Northern Lights Glass Dome Suite']
+      }
+    ];
+
+    const PACKAGES = [
+      {
+        id: 'pkg-karakoram',
+        title: 'Karakoram Sky & Glacier Odyssey',
+        destinationId: 'hunza',
+        duration: '9 Days / 8 Nights',
+        tier: 'Signature Expedition',
+        price: '$2,480',
+        image: 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=900&q=80',
+        perks: ['Private 4x4 Prado & Local Mountaineer Guide', 'Eagle’s Nest & Attabad Lakefront Suites', 'All Domestic Gilgit Flights & Permits']
+      },
+      {
+        id: 'pkg-alps',
+        title: 'Matterhorn & Dolomites Grand Traverse',
+        destinationId: 'switzerland',
+        duration: '10 Days / 9 Nights',
+        tier: 'Alpine First Class',
+        price: '$4,890',
+        image: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=900&q=80',
+        perks: ['Glacier Express Excellence Class Seats', 'Zermatt & Cortina 5-Star Spa Chalets', 'Private Helicopter Matterhorn Flyover']
+      },
+      {
+        id: 'pkg-maldives',
+        title: 'Baa Atoll Bioluminescent Sanctuary',
+        destinationId: 'maldives',
+        duration: '7 Days / 6 Nights',
+        tier: 'Overwater Reserve',
+        price: '$5,250',
+        image: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=900&q=80',
+        perks: ['Private Seaplane Transfer from Malé', 'Overwater Pool Villa with Sunset Deck', 'Marine Biologist Manta Ray Expedition']
+      },
+      {
+        id: 'pkg-japan',
+        title: 'Kyoto Zen & Kamikochi Alpine Trail',
+        destinationId: 'japan',
+        duration: '8 Days / 7 Nights',
+        tier: 'Cultural Atelier',
+        price: '$3,920',
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
+        perks: ['Green Car Shinkansen Rail Passes', 'Private Kyoto Temple & Tea Master Access', 'Onsen Ryokan with Kaiseki Dining']
+      },
+      {
+        id: 'pkg-turkey',
+        title: 'Anatolian Dawn & Turquoise Gulet',
+        destinationId: 'turkey',
+        duration: '8 Days / 7 Nights',
+        tier: 'Heritage & Sea',
+        price: '$2,790',
+        image: 'https://images.unsplash.com/photo-1641128324972-af3212f0f6bd?auto=format&fit=crop&w=900&q=80',
+        perks: ['Sunrise Hot-Air Balloon Basket Charter', 'Luxury Cave Suite in Cappadocia', '3-Night Private Yacht Along Lycian Coast']
+      },
+      {
+        id: 'pkg-iceland',
+        title: 'Arctic Fire, Ice Caves & Aurora',
+        destinationId: 'iceland',
+        duration: '7 Days / 6 Nights',
+        tier: 'Polar Explorer',
+        price: '$4,350',
+        image: 'https://images.unsplash.com/photo-1504893524553-b855bce32c67?auto=format&fit=crop&w=900&q=80',
+        perks: ['Modified Arctic Super-Jeep & Driver', 'Vatnajökull Crystal Ice Cave Trek', '3 Nights Remote Aurora Glass Lodge']
+      }
+    ];
+
+    /* -----------------------------------------------------------
+     * 2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+     * ----------------------------------------------------------- */
+    const STORAGE_KEY = 'wanderlust_3d_git_state_v2';
+
+    let appState = {
+      activeSection: 'explore',
+      sidebarCollapsed: false,
+      pinnedIds: ['hunza', 'switzerland', 'maldives'],
+      recentIds: ['hunza', 'skardu', 'japan'],
+      selectedCategory: 'all',
+      activeProjectId: 'all',
+      taskStatusFilter: 'all',
+      projects: [
+        { id: 'main', name: 'main', destination: 'Global Master Itinerary', isMain: true },
+        { id: 'branch-hunza', name: 'branch/hunza-skardu', destination: 'Hunza Valley', isMain: false },
+        { id: 'branch-alps', name: 'branch/swiss-dolomites', destination: 'Switzerland', isMain: false }
+      ],
+      tasks: [
+        {
+          id: 't-101',
+          type: 'feat',
+          title: 'reserve Eagle’s Nest sunrise suite & Baltit Fort guide',
+          projectId: 'branch-hunza',
+          stage: 'committed',
+          priority: 'High',
+          date: '2026-06-14',
+          hash: 'a4f91c2'
+        },
+        {
+          id: 't-102',
+          type: 'chore',
+          title: 'book Islamabad to Gilgit ATR-42 left-side window seats',
+          projectId: 'branch-hunza',
+          stage: 'staged',
+          priority: 'High',
+          date: '2026-06-12',
+          hash: 'b82e4d1'
+        },
+        {
+          id: 't-103',
+          type: 'feat',
+          title: 'add Deosai Plains 4x4 full-day wildlife safari',
+          projectId: 'branch-hunza',
+          stage: 'working',
+          priority: 'Medium',
+          date: '2026-06-18',
+          hash: 'c19a0f4'
+        },
+        {
+          id: 't-104',
+          type: 'docs',
+          title: 'verify Schengen multi-entry visa & Swiss Travel Pass PDF',
+          projectId: 'branch-alps',
+          stage: 'staged',
+          priority: 'High',
+          date: '2026-07-04',
+          hash: 'd73b8e9'
+        },
+        {
+          id: 't-105',
+          type: 'fix',
+          title: 'adjust Gornergrat cogwheel departure to 07:45 golden hour',
+          projectId: 'main',
+          stage: 'committed',
+          priority: 'Medium',
+          date: '2026-07-08',
+          hash: 'e51c6a0'
+        }
+      ],
+      commitLogs: [
+        { hash: 'e51c6a0', branch: 'main', message: 'fix: adjust Gornergrat cogwheel departure to 07:45 golden hour', timestamp: 'Today, 18:40', taskId: 't-105' },
+        { hash: 'a4f91c2', branch: 'branch/hunza-skardu', message: 'feat: reserve Eagle’s Nest sunrise suite & Baltit Fort guide', timestamp: 'Yesterday, 21:15', taskId: 't-101' }
+      ],
+      ignoreRules: [
+        '.env.local',
+        'passport_scan_raw.pdf',
+        'overweight_camera_tripod/',
+        'credit_card_cvv.txt',
+        'impulse_airport_shopping'
+      ]
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            appState = { ...appState, ...parsed };
+          }
+        }
+      } catch (err) {
+        console.warn('Unable to load localStorage state, using defaults:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Unable to persist localStorage state:', err);
+      }
+    }
+
+    function safeRefreshIcons() {
+      try {
+        if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+          lucide.createIcons();
+        }
+      } catch (err) {
+        console.warn('Lucide icon refresh warning:', err);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function handleImgFallback(imgEl, label) {
+      if (!imgEl || imgEl.dataset.fallbackApplied === 'true') return;
+      imgEl.dataset.fallbackApplied = 'true';
+      const encoded = encodeURIComponent(label || 'WANDERLUST 3D');
+      imgEl.src = `https://placehold.co/800x500/0F3D2E/38E8C6?text=${encoded}`;
+    }
+
+    function showToast(message, tone = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const borderClass =
+        tone === 'warn'
+          ? 'border-amber-400/50 text-amber-200'
+          : tone === 'error'
+          ? 'border-rose-400/50 text-rose-200'
+          : 'border-aqua-400/45 text-aqua-200';
+      toast.className = `pointer-events-auto glass-panel px-4 py-3 rounded-2xl border ${borderClass} text-xs font-medium shadow-2xl flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-aqua-400 shrink-0"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function copyToClipboard(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const ta = document.createElement('textarea');
+      ta.value = clean;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard');
+      } catch (e) {
+        showToast('Copy failed — select text manually', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* -----------------------------------------------------------
+     * 3. NAVIGATION & SIDEBAR CONTROLS
+     * ----------------------------------------------------------- */
+    function navigateTo(sectionId) {
+      appState.activeSection = sectionId;
+      document.querySelectorAll('.page-section').forEach(sec => {
+        sec.classList.toggle('active', sec.id === `section-${sectionId}`);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.dataset.nav === sectionId;
+        btn.className = isTarget
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all bg-forest-800/60 text-aqua-300 border border-aqua-400/25'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all';
+      });
+
+      const crumb = document.getElementById('header-breadcrumb');
+      if (crumb) {
+        const labels = {
+          explore: 'Explore 3D Earth',
+          destinations: 'Destinations',
+          packages: 'Travel Packages',
+          tasks: 'My Tasks & Git Pipeline',
+          about: 'About Us',
+          contact: 'Contact Us'
+        };
+        crumb.textContent = labels[sectionId] || sectionId;
+      }
+
+      toggleMobileSidebar(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      triggerScrollReveal();
+
+      if (sectionId === 'explore' && typeof resizeEarthRenderer === 'function') {
+        setTimeout(resizeEarthRenderer, 60);
+      }
+    }
+
+    function toggleDesktopSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const shell = document.getElementById('main-content-shell');
+      const icon = document.getElementById('collapse-icon');
+      if (!sidebar || !shell) return;
+      appState.sidebarCollapsed = !appState.sidebarCollapsed;
+      sidebar.classList.toggle('collapsed', appState.sidebarCollapsed);
+      shell.classList.toggle('sidebar-collapsed', appState.sidebarCollapsed);
+      if (icon) {
+        icon.setAttribute('data-lucide', appState.sidebarCollapsed ? 'panel-left-open' : 'panel-left-close');
+        safeRefreshIcons();
+      }
+      setTimeout(() => {
+        if (typeof resizeEarthRenderer === 'function') resizeEarthRenderer();
+      }, 340);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      if (!sidebar || !backdrop) return;
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function renderSidebarLists() {
+      const pinnedList = document.getElementById('sidebar-pinned-list');
+      const pinnedBadge = document.getElementById('pinned-count-badge');
+      const projectsList = document.getElementById('sidebar-projects-list');
+      const recentList = document.getElementById('sidebar-recent-list');
+
+      if (pinnedBadge) pinnedBadge.textContent = String(appState.pinnedIds.length);
+
+      if (pinnedList) {
+        if (appState.pinnedIds.length === 0) {
+          pinnedList.innerHTML = `<div class="px-2.5 py-1.5 text-[11px] text-slate-500 italic">No pinned sanctuaries yet</div>`;
+        } else {
+          pinnedList.innerHTML = appState.pinnedIds
+            .map(id => {
+              const d = DESTINATIONS.find(item => item.id === id);
+              if (!d) return '';
+              return `
+                <div class="group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-slate-300 cursor-pointer" onclick="openDestinationById('${d.id}')">
+                  <span class="truncate flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-champagne-400 shrink-0"></span>
+                    <span class="truncate">${escapeHtml(d.name)}</span>
+                  </span>
+                  <button onclick="event.stopPropagation(); togglePinDestination('${d.id}')" title="Unpin" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 transition-opacity">
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              `;
+            })
+            .join('');
+        }
+      }
+
+      if (projectsList) {
+        projectsList.innerHTML = appState.projects
+          .map(proj => {
+            const count = appState.tasks.filter(t => t.projectId === proj.id && t.stage !== 'stashed').length;
+            const isActive = appState.activeProjectId === proj.id;
+            return `
+              <button onclick="selectProjectBranch('${proj.id}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                isActive ? 'bg-aqua-400/15 text-aqua-300 font-semibold' : 'text-slate-300 hover:bg-white/[0.06]'
+              }">
+                <span class="truncate font-mono flex items-center gap-1.5">
+                  <i data-lucide="${proj.isMain ? 'git-commit' : 'git-branch'}" class="w-3 h-3 shrink-0 ${proj.isMain ? 'text-champagne-400' : 'text-aqua-400'}"></i>
+                  <span class="truncate">${escapeHtml(proj.name)}</span>
+                </span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-midnight-950/70 text-slate-400">${count}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      if (recentList) {
+        if (appState.recentIds.length === 0) {
+          recentList.innerHTML = `<div class="px-2.5 py-1.5 text-[11px] text-slate-500 italic">No recent views</div>`;
+        } else {
+          recentList.innerHTML = appState.recentIds
+            .map(id => {
+              const d = DESTINATIONS.find(item => item.id === id);
+              if (!d) return '';
+              return `
+                <button onclick="openDestinationById('${d.id}')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-slate-400 hover:text-slate-200 truncate block">
+                  ${escapeHtml(d.name)} <span class="text-[10px] text-slate-500">• ${escapeHtml(d.country)}</span>
+                </button>
+              `;
+            })
+            .join('');
+        }
+      }
+
+      const activeBadgeCount = appState.tasks.filter(t => t.stage === 'working' || t.stage === 'staged').length;
+      const sideBadge = document.getElementById('sidebar-task-badge');
+      const topDot = document.getElementById('top-pending-dot');
+      if (sideBadge) sideBadge.textContent = String(activeBadgeCount);
+      if (topDot) topDot.textContent = String(activeBadgeCount);
+
+      safeRefreshIcons();
+    }
+
+    function clearRecentlyViewed() {
+      appState.recentIds = [];
+      saveState();
+      renderSidebarLists();
+      showToast('Recently viewed history cleared');
+    }
+
+    function togglePinDestination(destId) {
+      const idx = appState.pinnedIds.indexOf(destId);
+      const dest = DESTINATIONS.find(d => d.id === destId);
+      if (idx >= 0) {
+        appState.pinnedIds.splice(idx, 1);
+        showToast(`Unpinned ${dest ? dest.name : destId}`);
+      } else {
+        appState.pinnedIds.unshift(destId);
+        showToast(`Pinned ${dest ? dest.name : destId} to sidebar`);
+      }
+      saveState();
+      renderSidebarLists();
+      renderFeaturedDestinations();
+      filterDestinations();
+    }
+
+    /* -----------------------------------------------------------
+     * 4. DESTINATIONS, 3D TILT CARDS & DETAIL MODAL
+     * ----------------------------------------------------------- */
+    function buildDestinationCardHTML(dest) {
+      const isPinned = appState.pinnedIds.includes(dest.id);
+      return `
+        <div class="tilt-wrapper">
+          <article class="tilt-card glass-panel rounded-3xl overflow-hidden flex flex-col justify-between h-full group">
+            <div>
+              <div class="relative h-52 overflow-hidden cursor-pointer" onclick="openDestinationById('${dest.id}')">
+                <img src="${dest.image}" alt="${escapeHtml(dest.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="handleImgFallback(this, '${escapeHtml(dest.name)}')" />
+                <div class="absolute inset-0 bg-gradient-to-t from-midnight-950 via-midnight-950/20 to-transparent"></div>
+                <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                  <span class="px-2.5 py-1 rounded-full bg-midnight-950/80 backdrop-blur-md border border-white/15 text-[10px] font-mono uppercase text-aqua-300">${escapeHtml(dest.category)}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-midnight-950/80 backdrop-blur-md border border-white/15 text-[10px] font-mono text-champagne-300">${escapeHtml(dest.elevation)}</span>
+                </div>
+                <button onclick="event.stopPropagation(); togglePinDestination('${dest.id}')" title="${isPinned ? 'Unpin Place' : 'Pin Place'}" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-midnight-950/80 hover:bg-midnight-900 border border-white/15 flex items-center justify-center ${
+                  isPinned ? 'text-champagne-400' : 'text-slate-300'
+                } transition-colors">
+                  <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between">
+                  <div>
+                    <div class="text-[11px] text-champagne-300 font-medium">${escapeHtml(dest.country)}</div>
+                    <h3 class="text-lg font-bold text-white leading-tight">${escapeHtml(dest.name)}</h3>
+                  </div>
+                  <div class="px-2 py-1 rounded-lg bg-forest-900/90 border border-aqua-400/30 text-xs font-mono font-bold text-aqua-300">
+                    ${escapeHtml(dest.priceFrom)}
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-3">
+                <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">${escapeHtml(dest.summary)}</p>
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-white/[0.07]">
+                  <span>Season: <strong class="text-slate-200">${escapeHtml(dest.bestSeason)}</strong></span>
+                  <span class="text-champagne-300">★ ${dest.rating}</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-4 pb-4 flex items-center gap-2">
+              <button onclick="openDestinationById('${dest.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-aqua-400 hover:text-midnight-950 text-xs font-semibold text-white border border-white/10 transition-colors">
+                Inspect & Fly 3D
+              </button>
+              <button onclick="stageDestinationTask('${dest.id}')" title="Stage Trip Task" class="py-2.5 px-3 rounded-xl bg-forest-800/80 hover:bg-forest-700 text-aqua-300 border border-aqua-400/30 text-xs font-mono transition-colors">
+                +Stage
+              </button>
+            </div>
+          </article>
+        </div>
+      `;
+    }
+
+    function attachCardTiltListeners() {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        if (card.dataset.tiltBound === 'true') return;
+        card.dataset.tiltBound = 'true';
+        card.addEventListener('pointermove', e => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const rx = ((y / rect.height) - 0.5) * -7;
+          const ry = ((x / rect.width) - 0.5) * 7;
+          card.style.setProperty('--mx', `${(x / rect.width) * 100}%`);
+          card.style.setProperty('--my', `${(y / rect.height) * 100}%`);
+          card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        });
+        card.addEventListener('pointerleave', () => {
+          card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+      });
+    }
+
+    function renderFeaturedDestinations() {
+      const grid = document.getElementById('featured-destinations-grid');
+      if (!grid) return;
+      grid.innerHTML = DESTINATIONS.slice(0, 4).map(buildDestinationCardHTML).join('');
+      attachCardTiltListeners();
+      safeRefreshIcons();
+    }
+
+    function setDestCategory(cat) {
+      appState.selectedCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        const isSelected = pill.dataset.cat === cat;
+        pill.className = isSelected
+          ? 'cat-pill px-4 py-2 rounded-full text-xs font-semibold bg-aqua-400 text-midnight-950 transition-all'
+          : 'cat-pill px-4 py-2 rounded-full text-xs font-semibold glass-panel text-slate-300 hover:text-white transition-all';
+      });
+      filterDestinations();
+    }
+
+    function filterDestinations() {
+      const grid = document.getElementById('destinations-grid');
+      const emptyEl = document.getElementById('dest-empty-state');
+      const searchEl = document.getElementById('dest-search-input');
+      if (!grid) return;
+
+      const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      const filtered = DESTINATIONS.filter(d => {
+        const matchesCat = appState.selectedCategory === 'all' || d.category === appState.selectedCategory;
+        const matchesQuery =
+          !query ||
+          d.name.toLowerCase().includes(query) ||
+          d.country.toLowerCase().includes(query) ||
+          d.region.toLowerCase().includes(query) ||
+          d.summary.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        if (emptyEl) emptyEl.classList.remove('hidden');
+      } else {
+        if (emptyEl) emptyEl.classList.add('hidden');
+        grid.innerHTML = filtered.map(buildDestinationCardHTML).join('');
+        attachCardTiltListeners();
+        safeRefreshIcons();
+      }
+    }
+
+    function resetDestinationFilters() {
+      const searchEl = document.getElementById('dest-search-input');
+      if (searchEl) searchEl.value = '';
+      setDestCategory('all');
+    }
+
+    function openDestinationById(destId) {
+      const dest = DESTINATIONS.find(d => d.id === destId);
+      if (!dest) return;
+
+      appState.recentIds = [destId, ...appState.recentIds.filter(id => id !== destId)].slice(0, 5);
+      saveState();
+      renderSidebarLists();
+
+      if (typeof flyToDestination === 'function') {
+        flyToDestination(destId);
+      }
+
+      const modal = document.getElementById('destination-modal');
+      const content = document.getElementById('destination-modal-content');
+      if (!modal || !content) return;
+
+      const isPinned = appState.pinnedIds.includes(dest.id);
+      content.innerHTML = `
+        <div class="relative h-64 sm:h-72">
+          <img src="${dest.image}" alt="${escapeHtml(dest.name)}" class="w-full h-full object-cover rounded-t-3xl" onerror="handleImgFallback(this, '${escapeHtml(dest.name)}')" />
+          <div class="absolute inset-0 bg-gradient-to-t from-midnight-950 via-midnight-950/35 to-transparent rounded-t-3xl"></div>
+          <div class="absolute bottom-5 left-6 right-6">
+            <div class="text-xs font-mono uppercase tracking-widest text-aqua-300">${escapeHtml(dest.region)}</div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">${escapeHtml(dest.name)}, ${escapeHtml(dest.country)}</h2>
+          </div>
+        </div>
+        <div class="p-6 sm:p-8 space-y-6">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3 rounded-2xl bg-midnight-950/80 border border-white/10">
+              <div class="text-slate-400">Elevation</div>
+              <div class="font-mono font-bold text-white mt-0.5">${escapeHtml(dest.elevation)}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-midnight-950/80 border border-white/10">
+              <div class="text-slate-400">Optimal Window</div>
+              <div class="font-mono font-bold text-aqua-300 mt-0.5">${escapeHtml(dest.bestSeason)}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-midnight-950/80 border border-white/10">
+              <div class="text-slate-400">Starting From</div>
+              <div class="font-mono font-bold text-champagne-300 mt-0.5">${escapeHtml(dest.priceFrom)}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-midnight-950/80 border border-white/10">
+              <div class="text-slate-400">Coordinates</div>
+              <div class="font-mono font-bold text-slate-200 mt-0.5">${dest.coords.lat.toFixed(2)}°, ${dest.coords.lon.toFixed(2)}°</div>
+            </div>
+          </div>
+
+          <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(dest.summary)}</p>
+
+          <div>
+            <h4 class="text-xs font-mono uppercase tracking-wider text-champagne-300 mb-3">Signature Expedition Highlights</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${dest.highlights
+                .map(
+                  h => `
+                <div class="flex items-center gap-2.5 p-3 rounded-xl bg-forest-900/40 border border-aqua-400/20 text-xs text-slate-200">
+                  <i data-lucide="compass" class="w-4 h-4 text-aqua-400 shrink-0"></i>
+                  <span>${escapeHtml(h)}</span>
+                </div>`
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+            <button onclick="togglePinDestination('${dest.id}'); openDestinationById('${dest.id}');" class="px-4 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-champagne-300 flex items-center gap-2">
+              <i data-lucide="pin" class="w-4 h-4"></i> ${isPinned ? 'Pinned to Sidebar' : 'Pin Destination'}
+            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="closeDestinationModal(); navigateTo('explore'); flyToDestination('${dest.id}');" class="px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-700 border border-aqua-400/35 text-xs font-semibold text-aqua-300 flex items-center gap-2">
+                <i data-lucide="globe" class="w-4 h-4"></i> Fly-Over on 3D Globe
+              </button>
+              <button onclick="stageDestinationTask('${dest.id}'); closeDestinationModal();" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-aqua-400 to-emerald-400 text-midnight-950 font-bold text-xs flex items-center gap-2">
+                <i data-lucide="git-pull-request" class="w-4 h-4"></i> Stage in Trip Pipeline
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      safeRefreshIcons();
+    }
+
+    function closeDestinationModal() {
+      const modal = document.getElementById('destination-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* -----------------------------------------------------------
+     * 5. TRAVEL PACKAGES RENDERER
+     * ----------------------------------------------------------- */
+    function renderPackages() {
+      const grid = document.getElementById('packages-grid');
+      if (!grid) return;
+      grid.innerHTML = PACKAGES.map(pkg => `
+        <div class="tilt-wrapper">
+          <div class="tilt-card glass-panel rounded-3xl overflow-hidden flex flex-col justify-between h-full">
+            <div>
+              <div class="relative h-48 overflow-hidden">
+                <img src="${pkg.image}" alt="${escapeHtml(pkg.title)}" class="w-full h-full object-cover" onerror="handleImgFallback(this, '${escapeHtml(pkg.title)}')" />
+                <div class="absolute inset-0 bg-gradient-to-t from-midnight-950 via-midnight-950/20 to-transparent"></div>
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-midnight-950/80 border border-champagne-400/35 text-[10px] font-mono uppercase text-champagne-300">
+                  ${escapeHtml(pkg.tier)}
+                </span>
+                <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between">
+                  <span class="text-xs font-mono text-aqua-300">${escapeHtml(pkg.duration)}</span>
+                  <span class="text-lg font-extrabold font-mono text-white">${escapeHtml(pkg.price)}</span>
+                </div>
+              </div>
+              <div class="p-5 space-y-4">
+                <h3 class="text-lg font-bold text-white">${escapeHtml(pkg.title)}</h3>
+                <ul class="space-y-2">
+                  ${pkg.perks
+                    .map(
+                      perk => `
+                    <li class="flex items-start gap-2 text-xs text-slate-300">
+                      <i data-lucide="check-circle-2" class="w-4 h-4 text-aqua-400 shrink-0 mt-0.5"></i>
+                      <span>${escapeHtml(perk)}</span>
+                    </li>`
+                    )
+                    .join('')}
+                </ul>
+              </div>
+            </div>
+            <div class="p-5 pt-0 flex items-center gap-2.5">
+              <button onclick="stagePackageTask('${pkg.id}')" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-aqua-400 to-emerald-400 hover:from-aqua-300 hover:to-emerald-300 text-midnight-950 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                <i data-lucide="git-pull-request" class="w-4 h-4"></i> Stage Package
+              </button>
+              <button onclick="bookPackageDirect('${pkg.id}')" class="py-3 px-3.5 rounded-xl glass-panel hover:border-champagne-400/50 text-xs font-semibold text-champagne-300">
+                Inquire
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      attachCardTiltListeners();
+      safeRefreshIcons();
+    }
+
+    function stageDestinationTask(destId) {
+      const dest = DESTINATIONS.find(d => d.id === destId);
+      if (!dest) return;
+      const newTask = {
+        id: `t-${Date.now()}`,
+        type: 'feat',
+        title: `plan ${dest.name} (${dest.country}) sanctuary & flights`,
+        projectId: appState.activeProjectId === 'all' ? 'main' : appState.activeProjectId,
+        stage: 'staged',
+        priority: 'High',
+        date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+        hash: Math.random().toString(16).slice(2, 9)
+      };
+      appState.tasks.unshift(newTask);
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`Staged "${dest.name}" into Staging Area`);
+    }
+
+    function stagePackageTask(pkgId) {
+      const pkg = PACKAGES.find(p => p.id === pkgId);
+      if (!pkg) return;
+      const newTask = {
+        id: `t-${Date.now()}`,
+        type: 'feat',
+        title: `book ${pkg.title} (${pkg.duration} • ${pkg.price})`,
+        projectId: appState.activeProjectId === 'all' ? 'main' : appState.activeProjectId,
+        stage: 'staged',
+        priority: 'High',
+        date: new Date(Date.now() + 45 * 86400000).toISOString().split('T')[0],
+        hash: Math.random().toString(16).slice(2, 9)
+      };
+      appState.tasks.unshift(newTask);
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      navigateTo('tasks');
+      showToast(`Staged "${pkg.title}" into Staging Area`);
+    }
+
+    function bookPackageDirect(pkgId) {
+      const pkg = PACKAGES.find(p => p.id === pkgId);
+      navigateTo('contact');
+      const msgEl = document.getElementById('contact-message');
+      if (pkg && msgEl) {
+        msgEl.value = `Hello Concierge, I would like to reserve the "${pkg.title}" (${pkg.duration}, ${pkg.price}) expedition.`;
+      }
+    }
+
+    /* -----------------------------------------------------------
+     * 6. MY TASKS — GIT PIPELINE, BRANCHES, STASH & GEMMA 3 AI
+     * ----------------------------------------------------------- */
+    function renderTasksWorkspace() {
+      renderProjectPillsAndDropdown();
+      renderTasksPipeline();
+      renderGitignoreList();
+      renderCommitLogList();
+      safeRefreshIcons();
+    }
+
+    function renderProjectPillsAndDropdown() {
+      const pillsEl = document.getElementById('task-project-pills');
+      const selectEl = document.getElementById('new-task-project');
+      const branchActions = document.getElementById('selected-project-actions');
+      const mergeBtn = document.getElementById('merge-branch-btn');
+
+      if (pillsEl) {
+        const allActive = appState.activeProjectId === 'all';
+        const allPill = `
+          <button onclick="selectProjectBranch('all')" class="px-3 py-1.5 rounded-xl text-xs font-mono transition-all ${
+            allActive ? 'bg-aqua-400 text-midnight-950 font-bold' : 'bg-white/[0.06] text-slate-300 hover:text-white'
+          }">
+            --all branches
+          </button>
+        `;
+        const branchPills = appState.projects
+          .map(p => {
+            const active = appState.activeProjectId === p.id;
+            return `
+              <button onclick="selectProjectBranch('${p.id}')" class="px-3 py-1.5 rounded-xl text-xs font-mono flex items-center gap-1.5 transition-all ${
+                active ? 'bg-aqua-400 text-midnight-950 font-bold' : 'bg-white/[0.06] text-slate-300 hover:text-white'
+              }">
+                <i data-lucide="${p.isMain ? 'git-commit' : 'git-branch'}" class="w-3.5 h-3.5"></i>
+                <span>${escapeHtml(p.name)}</span>
+              </button>
+            `;
+          })
+          .join('');
+        pillsEl.innerHTML = allPill + branchPills;
+      }
+
+      if (selectEl) {
+        const currentVal = selectEl.value;
+        selectEl.innerHTML = appState.projects
+          .map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`)
+          .join('');
+        if (appState.activeProjectId !== 'all') {
+          selectEl.value = appState.activeProjectId;
+        } else if (currentVal && appState.projects.some(p => p.id === currentVal)) {
+          selectEl.value = currentVal;
+        }
+      }
+
+      const activeProj = appState.projects.find(p => p.id === appState.activeProjectId);
+      if (branchActions) {
+        if (activeProj && !activeProj.isMain) {
+          branchActions.classList.remove('hidden');
+          branchActions.classList.add('flex');
+        } else {
+          branchActions.classList.add('hidden');
+          branchActions.classList.remove('flex');
+        }
+      }
+      if (mergeBtn) {
+        if (activeProj && !activeProj.isMain) {
+          mergeBtn.classList.remove('hidden');
+          mergeBtn.classList.add('flex');
+        } else {
+          mergeBtn.classList.add('hidden');
+          mergeBtn.classList.remove('flex');
+        }
+      }
+    }
+
+    function selectProjectBranch(projectId) {
+      appState.activeProjectId = projectId;
+      saveState();
+      renderSidebarLists();
+      renderTasksWorkspace();
+    }
+
+    function setTaskStatusFilter(filter) {
+      appState.taskStatusFilter = filter;
+      document.querySelectorAll('.tfilter-btn').forEach(btn => {
+        const active = btn.dataset.tfilter === filter;
+        btn.className = active
+          ? 'tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-aqua-400 text-midnight-950'
+          : 'tfilter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold glass-panel text-slate-300 hover:text-white';
+      });
+      renderTasksPipeline();
+    }
+
+    function handleAddTask(e) {
+      e.preventDefault();
+      const typeEl = document.getElementById('new-task-type');
+      const titleEl = document.getElementById('new-task-title');
+      const projEl = document.getElementById('new-task-project');
+      const stageEl = document.getElementById('new-task-stage');
+      const prioEl = document.getElementById('new-task-priority');
+      const dateEl = document.getElementById('new-task-date');
+
+      const title = titleEl ? titleEl.value.trim() : '';
+      if (!title) return;
+
+      const stage = stageEl ? stageEl.value : 'working';
+      const type = typeEl ? typeEl.value : 'feat';
+      const projectId = projEl ? projEl.value : 'main';
+      const hash = Math.random().toString(16).slice(2, 9);
+
+      const task = {
+        id: `t-${Date.now()}`,
+        type,
+        title,
+        projectId,
+        stage,
+        priority: prioEl ? prioEl.value : 'Medium',
+        date: dateEl && dateEl.value ? dateEl.value : new Date().toISOString().split('T')[0],
+        hash
+      };
+
+      appState.tasks.unshift(task);
+      if (stage === 'committed') {
+        const proj = appState.projects.find(p => p.id === projectId);
+        appState.commitLogs.unshift({
+          hash,
+          branch: proj ? proj.name : 'main',
+          message: `${type}: ${title}`,
+          timestamp: 'Just now',
+          taskId: task.id
+        });
+      }
+
+      if (titleEl) titleEl.value = '';
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`Added "${type}: ${title}"`);
+    }
+
+    function moveTaskStage(taskId, targetStage) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const prevStage = task.stage;
+      task.stage = targetStage;
+
+      if (targetStage === 'committed' && prevStage !== 'committed') {
+        const proj = appState.projects.find(p => p.id === task.projectId);
+        task.hash = Math.random().toString(16).slice(2, 9);
+        appState.commitLogs.unshift({
+          hash: task.hash,
+          branch: proj ? proj.name : 'main',
+          message: `${task.type}: ${task.title}`,
+          timestamp: 'Just now',
+          taskId: task.id
+        });
+        showToast(`Committed [${task.hash}]: ${task.type}: ${task.title}`);
+      } else if (targetStage === 'stashed') {
+        showToast(`Stashed task safely (use "stash pop" to restore)`, 'warn');
+      } else if (targetStage === 'staged') {
+        showToast(`Staged via git add: ${task.title}`);
+      } else {
+        showToast(`Moved to Working Directory`);
+      }
+
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+    }
+
+    function deleteTask(taskId) {
+      appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast('Removed task from workspace', 'warn');
+    }
+
+    function stageAllWorkingTasks() {
+      let count = 0;
+      appState.tasks.forEach(t => {
+        const branchMatch = appState.activeProjectId === 'all' || t.projectId === appState.activeProjectId;
+        if (branchMatch && t.stage === 'working') {
+          t.stage = 'staged';
+          count++;
+        }
+      });
+      if (count === 0) {
+        showToast('No draft tasks in Working Directory to stage', 'warn');
+        return;
+      }
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`git add . → Staged ${count} task(s)`);
+    }
+
+    function commitAllStagedTasks() {
+      let count = 0;
+      appState.tasks.forEach(t => {
+        const branchMatch = appState.activeProjectId === 'all' || t.projectId === appState.activeProjectId;
+        if (branchMatch && t.stage === 'staged') {
+          t.stage = 'committed';
+          t.hash = Math.random().toString(16).slice(2, 9);
+          const proj = appState.projects.find(p => p.id === t.projectId);
+          appState.commitLogs.unshift({
+            hash: t.hash,
+            branch: proj ? proj.name : 'main',
+            message: `${t.type}: ${t.title}`,
+            timestamp: 'Just now',
+            taskId: t.id
+          });
+          count++;
+        }
+      });
+      if (count === 0) {
+        showToast('Staging Area is empty — stage tasks first', 'warn');
+        return;
+      }
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`git commit → Locked ${count} booking snapshot(s)`);
+    }
+
+    function popStashedTasks() {
+      let popped = 0;
+      appState.tasks.forEach(t => {
+        if (t.stage === 'stashed') {
+          t.stage = 'working';
+          popped++;
+        }
+      });
+      if (popped === 0) {
+        showToast('Stash stack is empty', 'warn');
+        return;
+      }
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`git stash pop → Restored ${popped} task(s) to Working Directory`);
+    }
+
+    function amendLastCommittedTask() {
+      const lastCommitted = appState.tasks.find(t => t.stage === 'committed');
+      if (!lastCommitted) {
+        showToast('No committed tasks available to amend', 'warn');
+        return;
+      }
+      lastCommitted.stage = 'staged';
+      const titleInput = document.getElementById('new-task-title');
+      if (titleInput) {
+        titleInput.value = lastCommitted.title;
+        titleInput.focus();
+      }
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`git commit --amend → Re-opened "${lastCommitted.title}" in Staging Area`);
+    }
+
+    function revertCommitByHash(hash) {
+      const log = appState.commitLogs.find(l => l.hash === hash);
+      if (!log) return;
+      const task = appState.tasks.find(t => t.id === log.taskId);
+      if (task) {
+        task.stage = 'working';
+      }
+      appState.commitLogs.unshift({
+        hash: Math.random().toString(16).slice(2, 9),
+        branch: log.branch,
+        message: `revert "${log.message}" (${hash})`,
+        timestamp: 'Just now',
+        taskId: log.taskId
+      });
+      saveState();
+      renderTasksWorkspace();
+      renderSidebarLists();
+      showToast(`Reverted commit ${hash} back to Working Directory`);
+    }
+
+    function renderTaskCardHTML(task) {
+      const proj = appState.projects.find(p => p.id === task.projectId);
+      const prioColor =
+        task.priority === 'High'
+          ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+          : task.priority === 'Medium'
+          ? 'text-champagne-300 bg-champagne-400/15 border-champagne-400/30'
+          : 'text-slate-300 bg-white/10 border-white/15';
+
+      let actionsHTML = '';
+      if (task.stage === 'working') {
+        actionsHTML = `
+          <button onclick="moveTaskStage('${task.id}', 'staged')" class="px-2.5 py-1 rounded-lg bg-aqua-400/20 hover:bg-aqua-400 text-aqua-300 hover:text-midnight-950 font-mono text-[11px] font-semibold transition-colors">
+            Stage →
+          </button>
+          <button onclick="moveTaskStage('${task.id}', 'stashed')" class="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-champagne-400/20 text-champagne-300 font-mono text-[11px] transition-colors">
+            stash
+          </button>
+        `;
+      } else if (task.stage === 'staged') {
+        actionsHTML = `
+          <button onclick="moveTaskStage('${task.id}', 'committed')" class="px-2.5 py-1 rounded-lg bg-emerald-400/20 hover:bg-emerald-400 text-emerald-300 hover:text-midnight-950 font-mono text-[11px] font-semibold transition-colors">
+            Commit ✓
+          </button>
+          <button onclick="moveTaskStage('${task.id}', 'working')" class="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/15 text-slate-300 font-mono text-[11px] transition-colors">
+            Unstage
+          </button>
+        `;
+      } else if (task.stage === 'committed') {
+        actionsHTML = `
+          <span class="text-[10px] font-mono text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30">${escapeHtml(task.hash)}</span>
+          <button onclick="revertCommitByHash('${task.hash}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-mono text-[11px] transition-colors">
+            revert
+          </button>
+        `;
+      } else {
+        actionsHTML = `
+          <button onclick="moveTaskStage('${task.id}', 'working')" class="px-2.5 py-1 rounded-lg bg-champagne-400/20 hover:bg-champagne-400 text-champagne-300 hover:text-midnight-950 font-mono text-[11px] font-semibold transition-colors">
+            Pop to Draft
+          </button>
+        `;
+      }
+
+      return `
+        <div class="p-3.5 rounded-xl bg-midnight-950/85 border border-white/10 hover:border-aqua-400/35 transition-all space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs text-white font-medium leading-snug">
+              <span class="font-mono text-aqua-400 font-semibold">${escapeHtml(task.type)}:</span> ${escapeHtml(task.title)}
+            </div>
+            <button onclick="deleteTask('${task.id}')" title="Delete Task" class="text-slate-500 hover:text-rose-400 shrink-0">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+            <span class="text-slate-400 truncate max-w-[130px]">${escapeHtml(proj ? proj.name : 'main')}</span>
+            <span class="px-2 py-0.5 rounded border ${prioColor}">${escapeHtml(task.priority)}</span>
+            <span class="text-slate-400">${escapeHtml(task.date)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+            <div class="flex items-center gap-1.5">${actionsHTML}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTasksPipeline() {
+      const workingCol = document.getElementById('col-working-list');
+      const stagedCol = document.getElementById('col-staged-list');
+      const committedCol = document.getElementById('col-committed-list');
+      const searchEl = document.getElementById('task-search-input');
+      const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+
+      const branchFiltered = appState.tasks.filter(t => {
+        const matchesBranch = appState.activeProjectId === 'all' || t.projectId === appState.activeProjectId;
+        const matchesQuery =
+          !query ||
+          t.title.toLowerCase().includes(query) ||
+          t.type.toLowerCase().includes(query);
+        return matchesBranch && matchesQuery;
+      });
+
+      const workingTasks = branchFiltered.filter(t => t.stage === 'working');
+      const stagedTasks = branchFiltered.filter(t => t.stage === 'staged');
+      const committedTasks = branchFiltered.filter(t => t.stage === 'committed');
+      const stashedTasks = branchFiltered.filter(t => t.stage === 'stashed');
+
+      if (workingCol) {
+        const listToShow = appState.taskStatusFilter === 'stashed' ? stashedTasks : workingTasks;
+        workingCol.innerHTML =
+          listToShow.length > 0
+            ? listToShow.map(renderTaskCardHTML).join('')
+            : `<div class="p-6 rounded-xl border border-dashed border-white/10 text-center text-xs text-slate-500">Clean working tree</div>`;
+      }
+      if (stagedCol) {
+        stagedCol.innerHTML =
+          stagedTasks.length > 0
+            ? stagedTasks.map(renderTaskCardHTML).join('')
+            : `<div class="p-6 rounded-xl border border-dashed border-white/10 text-center text-xs text-slate-500">No staged bookings</div>`;
+      }
+      if (committedCol) {
+        committedCol.innerHTML =
+          committedTasks.length > 0
+            ? committedTasks.map(renderTaskCardHTML).join('')
+            : `<div class="p-6 rounded-xl border border-dashed border-white/10 text-center text-xs text-slate-500">No committed snapshots yet</div>`;
+      }
+
+      const activePool = branchFiltered.filter(t => t.stage !== 'stashed');
+      const pct = activePool.length > 0 ? Math.round((committedTasks.length / activePool.length) * 100) : 0;
+
+      const pctEl = document.getElementById('task-progress-percent');
+      const barEl = document.getElementById('task-progress-bar');
+      const sumEl = document.getElementById('task-progress-summary');
+      const headEl = document.getElementById('active-project-label');
+      const draftStat = document.getElementById('stat-draft-tasks');
+      const stagedStat = document.getElementById('stat-staged-tasks');
+      const stashedStat = document.getElementById('stat-stashed-tasks');
+
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (sumEl) sumEl.textContent = `${committedTasks.length} of ${activePool.length} tasks committed`;
+      if (headEl) {
+        const activeProj = appState.projects.find(p => p.id === appState.activeProjectId);
+        headEl.textContent = `HEAD -> ${activeProj ? activeProj.name : 'all branches'}`;
+      }
+      if (draftStat) draftStat.textContent = String(workingTasks.length);
+      if (stagedStat) stagedStat.textContent = String(stagedTasks.length);
+      if (stashedStat) stashedStat.textContent = String(stashedTasks.length);
+    }
+
+    function generateGemmaCommitSummary() {
+      const outEl = document.getElementById('gemma-draft-output');
+      if (!outEl) return;
+      const staged = appState.tasks.filter(t => t.stage === 'staged');
+      if (staged.length === 0) {
+        outEl.textContent = '>>> [gemma3:4b] Staging Area is empty. Stage 1+ tasks first via "Stage →" or "git add .".';
+        return;
+      }
+      const primary = staged[0];
+      const scopeProj = appState.projects.find(p => p.id === primary.projectId);
+      const scopeName = scopeProj ? scopeProj.name.replace('branch/', '') : 'itinerary';
+      const summaryLine =
+        staged.length === 1
+          ? `${primary.type}(${scopeName}): ${primary.title}`
+          : `${primary.type}(${scopeName}): finalize ${staged.length} staged travel bookings (${staged.map(s => s.type).join(', ')})`;
+
+      outEl.innerHTML = `<span class="text-champagne-300">>>> [gemma3:4b • 2048 ctx] Suggested Conventional Commit:</span><br/>${escapeHtml(summaryLine)}`;
+      showToast('Gemma 3 generated conventional commit summary');
+    }
+
+    function renderGitignoreList() {
+      const listEl = document.getElementById('gitignore-list');
+      const countEl = document.getElementById('ignore-count-label');
+      if (countEl) countEl.textContent = `${appState.ignoreRules.length} rules`;
+      if (!listEl) return;
+      listEl.innerHTML = appState.ignoreRules
+        .map(
+          (rule, idx) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-midnight-950/90 border border-champagne-400/25 font-mono text-[11px] text-champagne-300">
+            <span>${escapeHtml(rule)}</span>
+            <button onclick="removeIgnoreRule(${idx})" class="text-slate-500 hover:text-rose-400">×</button>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    function handleAddIgnoreRule(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-ignore-input');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) return;
+      if (!appState.ignoreRules.includes(val)) {
+        appState.ignoreRules.push(val);
+        saveState();
+        renderGitignoreList();
+        showToast(`Added "${val}" to .gitignore guardrails`);
+      }
+      input.value = '';
+    }
+
+    function removeIgnoreRule(idx) {
+      appState.ignoreRules.splice(idx, 1);
+      saveState();
+      renderGitignoreList();
+    }
+
+    function renderCommitLogList() {
+      const logEl = document.getElementById('git-commit-log-list');
+      if (!logEl) return;
+      if (appState.commitLogs.length === 0) {
+        logEl.innerHTML = `<div class="text-slate-500">No commits recorded yet.</div>`;
+        return;
+      }
+      logEl.innerHTML = appState.commitLogs
+        .slice(0, 12)
+        .map(
+          entry => `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-midnight-950/75 border border-white/[0.06]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-aqua-400">*</span>
+              <span class="text-champagne-300 font-semibold">${escapeHtml(entry.hash)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-forest-900/80 text-aqua-300 text-[10px]">(${escapeHtml(entry.branch)})</span>
+              <span class="text-slate-200 truncate">${escapeHtml(entry.message)}</span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+              <span>${escapeHtml(entry.timestamp)}</span>
+              <button onclick="revertCommitByHash('${escapeHtml(entry.hash)}')" class="text-rose-300 hover:underline">revert</button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /* -----------------------------------------------------------
+     * 7. BRANCH MODALS & RECOVERY RECIPES
+     * ----------------------------------------------------------- */
+    function openNewProjectModal() {
+      const modal = document.getElementById('new-project-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('project-name-input')?.focus(), 50);
+    }
+
+    function closeNewProjectModal() {
+      const modal = document.getElementById('new-project-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleCreateProject(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('project-name-input');
+      const destSelect = document.getElementById('project-dest-select');
+      if (!nameInput) return;
+      let rawName = nameInput.value.trim().toLowerCase().replace(/\s+/g, '-');
+      if (!rawName) return;
+      if (!rawName.startsWith('branch/')) {
+        rawName = `branch/${rawName}`;
+      }
+      const newProj = {
+        id: `branch-${Date.now()}`,
+        name: rawName,
+        destination: destSelect ? destSelect.value : 'Custom Destination',
+        isMain: false
+      };
+      appState.projects.push(newProj);
+      appState.activeProjectId = newProj.id;
+      nameInput.value = '';
+      saveState();
+      closeNewProjectModal();
+      renderSidebarLists();
+      renderTasksWorkspace();
+      navigateTo('tasks');
+      showToast(`Switched to new branch "${rawName}"`);
+    }
+
+    function mergeActiveBranchToMain() {
+      const activeProj = appState.projects.find(p => p.id === appState.activeProjectId);
+      if (!activeProj || activeProj.isMain) return;
+      let mergedCount = 0;
+      appState.tasks.forEach(t => {
+        if (t.projectId === activeProj.id) {
+          t.projectId = 'main';
+          mergedCount++;
+        }
+      });
+      appState.commitLogs.unshift({
+        hash: Math.random().toString(16).slice(2, 9),
+        branch: 'main',
+        message: `Merge branch '${activeProj.name}' into main (${mergedCount} tasks)`,
+        timestamp: 'Just now',
+        taskId: ''
+      });
+      appState.activeProjectId = 'main';
+      saveState();
+      renderSidebarLists();
+      renderTasksWorkspace();
+      showToast(`Merged "${activeProj.name}" into main!`);
+    }
+
+    function renameActiveProject() {
+      const activeProj = appState.projects.find(p => p.id === appState.activeProjectId);
+      if (!activeProj || activeProj.isMain) return;
+      const suffix = activeProj.name.endsWith('-v2') ? '-final' : '-v2';
+      activeProj.name = `${activeProj.name}${suffix}`;
+      saveState();
+      renderSidebarLists();
+      renderTasksWorkspace();
+      showToast(`Renamed branch to "${activeProj.name}"`);
+    }
+
+    function deleteActiveProject() {
+      const activeProj = appState.projects.find(p => p.id === appState.activeProjectId);
+      if (!activeProj || activeProj.isMain) return;
+      appState.tasks.forEach(t => {
+        if (t.projectId === activeProj.id) t.projectId = 'main';
+      });
+      appState.projects = appState.projects.filter(p => p.id !== activeProj.id);
+      appState.activeProjectId = 'main';
+      saveState();
+      renderSidebarLists();
+      renderTasksWorkspace();
+      showToast(`Deleted branch "${activeProj.name}" (tasks moved to main)`, 'warn');
+    }
+
+    function openRecipesModal() {
+      const modal = document.getElementById('recipes-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      safeRefreshIcons();
+    }
+
+    function closeRecipesModal() {
+      const modal = document.getElementById('recipes-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* -----------------------------------------------------------
+     * 8. CONTACT FORM & HERO ANIMATIONS
+     * ----------------------------------------------------------- */
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      const nameEl = document.getElementById('contact-name');
+      const emailEl = document.getElementById('contact-email');
+      const msgEl = document.getElementById('contact-message');
+      const destEl = document.getElementById('contact-destination');
+      const errName = document.getElementById('err-name');
+      const errEmail = document.getElementById('err-email');
+      const errMsg = document.getElementById('err-message');
+      const banner = document.getElementById('contact-success-banner');
+      const bannerText = document.getElementById('contact-success-text');
+
+      const nameVal = nameEl ? nameEl.value.trim() : '';
+      const emailVal = emailEl ? emailEl.value.trim() : '';
+      const msgVal = msgEl ? msgEl.value.trim() : '';
+
+      let valid = true;
+      if (nameVal.length < 2) {
+        errName?.classList.remove('hidden');
+        valid = false;
+      } else {
+        errName?.classList.add('hidden');
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        errEmail?.classList.remove('hidden');
+        valid = false;
+      } else {
+        errEmail?.classList.add('hidden');
+      }
+
+      if (msgVal.length < 10) {
+        errMsg?.classList.remove('hidden');
+        valid = false;
+      } else {
+        errMsg?.classList.add('hidden');
+      }
+
+      if (!valid) return;
+
+      if (bannerText) {
+        bannerText.textContent = `Thank you, ${nameVal}! Our concierge has logged your ${
+          destEl ? destEl.value : 'Custom Expedition'
+        } dossier and will reply to ${emailVal} within 4 hours.`;
+      }
+      banner?.classList.remove('hidden');
+      e.target.reset();
+      showToast('Expedition inquiry sent to concierge!');
+    }
+
+    function animateStatCounters() {
+      document.querySelectorAll('.stat-counter').forEach(el => {
+        const target = parseInt(el.dataset.target || '0', 10);
+        if (!target) return;
+        let current = 0;
+        const step = Math.max(1, Math.ceil(target / 45));
+        const timer = setInterval(() => {
+          current += step;
+          if (current >= target) {
+            el.textContent = String(target);
+            clearInterval(timer);
+          } else {
+            el.textContent = String(current);
+          }
+        }, 28);
+      });
+    }
+
+    function triggerScrollReveal() {
+      const items = document.querySelectorAll('.reveal-on-scroll');
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+          entries => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                obs.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.1 }
+        );
+        items.forEach(el => obs.observe(el));
+      } else {
+        items.forEach(el => el.classList.add('visible'));
+      }
+    }
+
+    /* -----------------------------------------------------------
+     * 9. THREE.JS PHOTOREALISTIC NASA BLUE MARBLE 3D EARTH ENGINE
+     * ----------------------------------------------------------- */
+    let activeGlobeDestId = 'hunza';
+    let globeGroup, earthMesh, cloudsMesh, graticuleGroup, routesGroup, earthShaderMat;
+    let resizeEarthRenderer = null;
+    let sunDirectionVec = new THREE.Vector3(1.0, 0.35, 0.85).normalize();
+    let beaconMeshes = [], pulseRingMeshes = [], routePulseParticles = [];
+    let targetRotY = -1.25;
+    let targetRotX = 0.35;
+    let targetTiltZ = 0.0;
+    let targetCameraZ = 5.75;
+    let targetCameraY = 0.0;
+    let currentCameraMode = 'orbit';
+    let isAutoRotating = true;
+    let isDraggingGlobe = false;
+    let prevPointer = { x: 0, y: 0 };
+    let mouseParallax = { x: 0, y: 0 };
+    let mapLayersState = { routes: true, grid: true, clouds: true, cities: true };
+
+    const FLIGHT_CORRIDORS = [
+      ['hunza', 'skardu'],
+      ['hunza', 'turkey'],
+      ['turkey', 'italy'],
+      ['italy', 'switzerland'],
+      ['switzerland', 'iceland'],
+      ['hunza', 'maldives'],
+      ['maldives', 'japan'],
+      ['hunza', 'japan']
+    ];
+
+    function latLonToVector3(lat, lon, radius) {
+      const safeLat = Number.isFinite(lat) ? lat : 0;
+      const safeLon = Number.isFinite(lon) ? lon : 0;
+      const phi = (90 - safeLat) * (Math.PI / 180);
+      const theta = (safeLon + 180) * (Math.PI / 180);
+      const x = -(radius * Math.sin(phi) * Math.cos(theta));
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      const y = radius * Math.cos(phi);
+      return new THREE.Vector3(x, y, z);
+    }
+
+    function flyToDestination(destId) {
+      const dest = DESTINATIONS.find(d => d.id === destId);
+      if (!dest) return;
+      focusGlobeOnCoords(dest.coords.lat, dest.coords.lon, dest.id, true);
+    }
+
+    function setEarthCameraMode(mode) {
+      currentCameraMode = mode;
+      const badge = document.getElementById('cam-mode-badge');
+      if (badge) {
+        badge.textContent = mode === 'orbit' ? 'ORBITAL' : mode === 'flyover' ? '3D TERRAIN' : 'NIGHT LIGHTS';
+      }
+
+      ['orbit', 'flyover', 'night'].forEach(m => {
+        const btn = document.getElementById(`cammode-${m}`);
+        if (!btn) return;
+        btn.className =
+          m === mode
+            ? 'px-1.5 py-1 rounded-lg bg-aqua-400 text-midnight-950 font-bold transition-all'
+            : 'px-1.5 py-1 rounded-lg bg-white/[0.06] text-slate-300 hover:text-white transition-all';
+      });
+
+      if (mode === 'orbit') {
+        targetCameraZ = 5.75;
+        targetCameraY = 0.0;
+        targetTiltZ = 0.0;
+      } else if (mode === 'flyover') {
+        targetCameraZ = 3.55;
+        targetCameraY = -0.62;
+        targetTiltZ = 0.14;
+        isAutoRotating = false;
+        updateAutoRotateBtnUI();
+        flyToDestination(activeGlobeDestId);
+      } else if (mode === 'night') {
+        targetCameraZ = 5.1;
+        targetCameraY = 0.0;
+        targetTiltZ = 0.0;
+        const dest = DESTINATIONS.find(d => d.id === activeGlobeDestId) || DESTINATIONS[0];
+        const nightAngle = (((dest.coords.lon + 180) % 360) + 360) % 360;
+        const slider = document.getElementById('solar-angle-slider');
+        if (slider) slider.value = String(Math.round(nightAngle));
+        updateSolarAngle(nightAngle);
+        if (earthShaderMat && earthShaderMat.uniforms?.showNightLights) {
+          earthShaderMat.uniforms.showNightLights.value = 1.65;
+        }
+      }
+    }
+
+    function updateSolarAngle(degVal) {
+      const deg = parseFloat(degVal);
+      const safeDeg = Number.isFinite(deg) ? deg : 145;
+      const rad = (safeDeg * Math.PI) / 180;
+      sunDirectionVec.set(Math.cos(rad), 0.28, Math.sin(rad)).normalize();
+      if (earthShaderMat && earthShaderMat.uniforms?.sunDirection) {
+        earthShaderMat.uniforms.sunDirection.value.copy(sunDirectionVec);
+      }
+      const utcHour = Math.floor((safeDeg / 360) * 24) % 24;
+      const utcLabel = document.getElementById('solar-utc-label');
+      if (utcLabel) {
+        utcLabel.textContent = `${String(utcHour).padStart(2, '0')}:00 UTC`;
+      }
+    }
+
+    function focusGlobeOnCoords(lat, lon, destId, closeZoom = false) {
+      const safeLat = Number.isFinite(lat) ? lat : 36.3167;
+      const safeLon = Number.isFinite(lon) ? lon : 74.65;
+      activeGlobeDestId = destId;
+
+      const dest = DESTINATIONS.find(d => d.id === destId);
+      if (dest) {
+        const cardImg = document.getElementById('globe-card-img');
+        const cardTitle = document.getElementById('globe-card-title');
+        const cardMeta = document.getElementById('globe-card-meta');
+        const liveCoords = document.getElementById('live-coords-display');
+        const hudCoords = document.getElementById('gis-hud-coords');
+
+        if (cardImg) cardImg.src = dest.image;
+        if (cardTitle) cardTitle.textContent = dest.name;
+        if (cardMeta) cardMeta.textContent = `${dest.country} • ${dest.elevation} Elev.`;
+
+        const latStr = `${Math.abs(safeLat).toFixed(2)}° ${safeLat >= 0 ? 'N' : 'S'}`;
+        const lonStr = `${Math.abs(safeLon).toFixed(2)}° ${safeLon >= 0 ? 'E' : 'W'}`;
+        if (liveCoords) liveCoords.textContent = `${latStr}, ${lonStr} • ${dest.name.toUpperCase()}`;
+        if (hudCoords) hudCoords.textContent = `LAT ${latStr} | LON ${lonStr}`;
+      }
+
+      document.querySelectorAll('.flyto-pill').forEach(pill => {
+        const isMatch = pill.getAttribute('onclick')?.includes(`'${destId}'`);
+        pill.className = isMatch
+          ? 'flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-aqua-400 text-midnight-950 font-semibold shrink-0 transition-all'
+          : 'flyto-pill px-2.5 py-1 rounded-full text-[11px] font-medium glass-panel text-slate-200 hover:border-aqua-400/50 shrink-0 transition-all';
+      });
+
+      beaconMeshes.forEach(mesh => {
+        if (mesh.material && mesh.userData.destId) {
+          mesh.material.color.setHex(mesh.userData.destId === destId ? 0xe6c78b : 0x38e8c6);
+        }
+      });
+
+      // Normalize targetRotY to shortest angular path from current rotation
+      const desiredY = -((safeLon + 90) * (Math.PI / 180));
+      const twoPi = Math.PI * 2;
+      const currentY = globeGroup ? globeGroup.rotation.y : targetRotY;
+      const deltaY = ((((desiredY - currentY) % twoPi) + Math.PI * 3) % twoPi) - Math.PI;
+      targetRotY = currentY + deltaY;
+
+      const tiltMultiplier = currentCameraMode === 'flyover' ? 0.88 : 0.72;
+      targetRotX = Math.max(-0.82, Math.min(0.82, safeLat * (Math.PI / 180) * tiltMultiplier));
+
+      if (closeZoom) {
+        targetCameraZ = currentCameraMode === 'flyover' ? 3.55 : 4.25;
+        isAutoRotating = false;
+        updateAutoRotateBtnUI();
+      }
+    }
+
+    function zoomGlobe(deltaZ) {
+      targetCameraZ = Math.max(3.15, Math.min(8.2, targetCameraZ + deltaZ));
+    }
+
+    function toggleGlobeAutoRotate() {
+      isAutoRotating = !isAutoRotating;
+      updateAutoRotateBtnUI();
+      showToast(isAutoRotating ? 'Earth Rotation enabled' : 'Earth Rotation paused');
+    }
+
+    function updateAutoRotateBtnUI() {
+      const btn = document.getElementById('globe-autorotate-btn');
+      if (!btn) return;
+      btn.className = isAutoRotating
+        ? 'w-8 h-8 rounded-xl bg-aqua-400/20 text-aqua-300 flex items-center justify-center transition-colors'
+        : 'w-8 h-8 rounded-xl hover:bg-white/10 text-slate-400 flex items-center justify-center transition-colors';
+    }
+
+    function toggleMapLayer(layerName) {
+      mapLayersState[layerName] = !mapLayersState[layerName];
+      const active = mapLayersState[layerName];
+
+      if (layerName === 'routes' && routesGroup) routesGroup.visible = active;
+      if (layerName === 'grid' && graticuleGroup) graticuleGroup.visible = active;
+      if (layerName === 'clouds' && cloudsMesh) cloudsMesh.visible = active;
+      if (layerName === 'cities' && earthShaderMat && earthShaderMat.uniforms?.showNightLights) {
+        earthShaderMat.uniforms.showNightLights.value = active ? 1.25 : 0.0;
+      }
+
+      const btn = document.getElementById(`layer-${layerName}-btn`);
+      if (btn) {
+        btn.className = active
+          ? 'px-2 py-1.5 rounded-xl bg-aqua-400/20 text-aqua-300 border border-aqua-400/30 flex items-center gap-1.5 transition-colors'
+          : 'px-2 py-1.5 rounded-xl bg-midnight-950/60 text-slate-500 border border-white/10 flex items-center gap-1.5 transition-colors';
+      }
+    }
+
+    function resetGlobeView() {
+      setEarthCameraMode('orbit');
+      isAutoRotating = true;
+      updateAutoRotateBtnUI();
+      focusGlobeOnCoords(36.3167, 74.65, 'hunza', false);
+    }
+
+    function generateSatelliteFallbackTextures() {
+      const width = 2048;
+      const height = 1024;
+
+      const dayCanvas = document.createElement('canvas');
+      dayCanvas.width = width;
+      dayCanvas.height = height;
+      const ctx = dayCanvas.getContext('2d');
+
+      const specCanvas = document.createElement('canvas');
+      specCanvas.width = width;
+      specCanvas.height = height;
+      const sCtx = specCanvas.getContext('2d');
+
+      const nightCanvas = document.createElement('canvas');
+      nightCanvas.width = width;
+      nightCanvas.height = height;
+      const nCtx = nightCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = width;
+      bumpCanvas.height = height;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      // Deep realistic NASA Blue Marble ocean bathymetry gradient
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
+      oceanGrad.addColorStop(0, '#0B2545');
+      oceanGrad.addColorStop(0.22, '#0A3668');
+      oceanGrad.addColorStop(0.5, '#0D4A8A');
+      oceanGrad.addColorStop(0.78, '#0A3668');
+      oceanGrad.addColorStop(1, '#091E3A');
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      sCtx.fillStyle = '#D8E8FF';
+      sCtx.fillRect(0, 0, width, height);
+
+      nCtx.fillStyle = '#000000';
+      nCtx.fillRect(0, 0, width, height);
+
+      bCtx.fillStyle = '#0A0A0A';
+      bCtx.fillRect(0, 0, width, height);
+
+      // Polar ice caps
+      ctx.fillStyle = '#E8F1F8';
+      ctx.fillRect(0, 0, width, 42);
+      ctx.fillRect(0, height - 68, width, 68);
+
+      const landmasses = [
+        [[-168, 66], [-140, 70], [-95, 72], [-75, 62], [-55, 50], [-75, 35], [-81, 25], [-97, 26], [-105, 20], [-85, 10], [-78, 9], [-92, 16], [-115, 31], [-125, 49], [-152, 60]],
+        [[-52, 60], [-42, 60], [-20, 72], [-25, 82], [-58, 80], [-60, 70]],
+        [[-78, 10], [-62, 10], [-35, -6], [-39, -22], [-53, -33], [-68, -54], [-74, -52], [-71, -18], [-81, -5]],
+        [[-9, 37], [3, 43], [-4, 48], [6, 54], [10, 58], [26, 70], [42, 67], [55, 55], [40, 44], [28, 41], [16, 38], [12, 44], [2, 37]],
+        [[-17, 15], [-5, 35], [11, 37], [32, 31], [43, 12], [51, 11], [40, -12], [33, -26], [19, -34], [12, -17], [9, 4], [-8, 5]],
+        [[28, 41], [45, 42], [60, 68], [105, 76], [145, 70], [172, 65], [158, 52], [140, 42], [122, 39], [121, 24], [108, 21], [103, 2], [96, 17], [88, 22], [78, 8], [72, 21], [62, 25], [48, 30], [36, 36]],
+        [[130, 31], [136, 34], [141, 41], [145, 44], [140, 45], [137, 37], [131, 33]],
+        [[-24, 64], [-14, 64], [-14, 66.5], [-23, 66.5]],
+        [[114, -22], [130, -12], [143, -11], [153, -28], [147, -38], [130, -32], [115, -34]]
+      ];
+
+      function lonLatToCanvas(lon, lat) {
+        return [((lon + 180) / 360) * width, ((90 - lat) / 180) * height];
+      }
+
+      landmasses.forEach((poly, idx) => {
+        ctx.save();
+        ctx.beginPath();
+        poly.forEach(([lon, lat], i) => {
+          const [x, y] = lonLatToCanvas(lon, lat);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = 'rgba(32, 138, 174, 0.45)';
+        ctx.stroke();
+
+        const biomeGrad = ctx.createLinearGradient(0, 120, 0, height - 120);
+        biomeGrad.addColorStop(0, idx === 1 ? '#DCE7EE' : '#3B5E3A');
+        biomeGrad.addColorStop(0.32, '#4E6E42');
+        biomeGrad.addColorStop(0.5, '#2B5B34');
+        biomeGrad.addColorStop(0.75, '#5C6B3C');
+        biomeGrad.addColorStop(1, '#495E3B');
+        ctx.fillStyle = biomeGrad;
+        ctx.fill();
+        ctx.restore();
+
+        sCtx.beginPath();
+        poly.forEach(([lon, lat], i) => {
+          const [x, y] = lonLatToCanvas(lon, lat);
+          if (i === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        });
+        sCtx.closePath();
+        sCtx.fillStyle = '#141414';
+        sCtx.fill();
+
+        bCtx.beginPath();
+        poly.forEach(([lon, lat], i) => {
+          const [x, y] = lonLatToCanvas(lon, lat);
+          if (i === 0) bCtx.moveTo(x, y);
+          else bCtx.lineTo(x, y);
+        });
+        bCtx.closePath();
+        bCtx.fillStyle = '#555555';
+        bCtx.fill();
+      });
+
+      const deserts = [
+        { lon: 14, lat: 23, rx: 145, ry: 44 },
+        { lon: 46, lat: 24, rx: 58, ry: 32 },
+        { lon: 68, lat: 28, rx: 45, ry: 24 },
+        { lon: 132, lat: -24, rx: 65, ry: 34 },
+        { lon: -110, lat: 33, rx: 40, ry: 28 }
+      ];
+      deserts.forEach(d => {
+        const [cx, cy] = lonLatToCanvas(d.lon, d.lat);
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, d.rx);
+        grad.addColorStop(0, 'rgba(196, 162, 108, 0.88)');
+        grad.addColorStop(0.7, 'rgba(168, 138, 88, 0.45)');
+        grad.addColorStop(1, 'rgba(78, 110, 66, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, d.rx, d.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const snowPeaks = [
+        { lon: 76, lat: 35, rx: 72, ry: 22 },
+        { lon: 10, lat: 46, rx: 32, ry: 12 },
+        { lon: 138, lat: 36, rx: 14, ry: 16 },
+        { lon: -70, lat: -22, rx: 14, ry: 72 },
+        { lon: -114, lat: 46, rx: 22, ry: 60 }
+      ];
+      snowPeaks.forEach(m => {
+        const [cx, cy] = lonLatToCanvas(m.lon, m.lat);
+        const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, m.rx);
+        grad.addColorStop(0, 'rgba(248, 251, 255, 0.95)');
+        grad.addColorStop(0.45, 'rgba(165, 174, 182, 0.55)');
+        grad.addColorStop(1, 'rgba(78, 110, 66, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, m.rx, m.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bGrad = bCtx.createRadialGradient(cx, cy, 1, cx, cy, m.rx);
+        bGrad.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+        bGrad.addColorStop(1, 'rgba(85, 85, 85, 0)');
+        bCtx.fillStyle = bGrad;
+        bCtx.beginPath();
+        bCtx.ellipse(cx, cy, m.rx, m.ry, 0, 0, Math.PI * 2);
+        bCtx.fill();
+      });
+
+      const cityHubs = [
+        { lon: 74.3, lat: 31.5, r: 24 },
+        { lon: 72.8, lat: 19.0, r: 18 },
+        { lon: 10, lat: 49, r: 58 },
+        { lon: 31.2, lat: 30.0, r: 22 },
+        { lon: 139.7, lat: 35.7, r: 26 },
+        { lon: 121.5, lat: 31.2, r: 34 },
+        { lon: -74.0, lat: 40.7, r: 44 },
+        { lon: -118.2, lat: 34.0, r: 24 },
+        { lon: -46.6, lat: -23.5, r: 22 },
+        { lon: 29.0, lat: 41.0, r: 20 }
+      ];
+      cityHubs.forEach(hub => {
+        const [cx, cy] = lonLatToCanvas(hub.lon, hub.lat);
+        const g = nCtx.createRadialGradient(cx, cy, 1, cx, cy, hub.r);
+        g.addColorStop(0, 'rgba(255, 224, 145, 1.0)');
+        g.addColorStop(0.45, 'rgba(255, 176, 68, 0.72)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        nCtx.fillStyle = g;
+        nCtx.beginPath();
+        nCtx.arc(cx, cy, hub.r, 0, Math.PI * 2);
+        nCtx.fill();
+
+        for (let k = 0; k < 28; k++) {
+          const sx = cx + (Math.random() - 0.5) * hub.r * 2.1;
+          const sy = cy + (Math.random() - 0.5) * hub.r * 1.6;
+          nCtx.fillStyle = 'rgba(255, 210, 120, 0.85)';
+          nCtx.fillRect(sx, sy, 1.8, 1.8);
+        }
+      });
+
+      const dayTex = new THREE.CanvasTexture(dayCanvas);
+      const specTex = new THREE.CanvasTexture(specCanvas);
+      const nightTex = new THREE.CanvasTexture(nightCanvas);
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      dayTex.anisotropy = 4;
+      specTex.anisotropy = 4;
+      nightTex.anisotropy = 4;
+      bumpTex.anisotropy = 4;
+      return { dayTex, specTex, nightTex, bumpTex };
+    }
+
+    function applyTrue3DMountainRelief(geometry, baseRadius) {
+      const posAttr = geometry.attributes.position;
+      const v = new THREE.Vector3();
+      const peaks = [
+        { lat: 36.0, lon: 75.0, sigma: 0.24, height: 0.068 },
+        { lat: 46.5, lon: 9.5, sigma: 0.16, height: 0.045 },
+        { lat: 35.5, lon: 138.5, sigma: 0.12, height: 0.036 },
+        { lat: -22.0, lon: -69.0, sigma: 0.28, height: 0.052 },
+        { lat: 45.0, lon: -112.0, sigma: 0.28, height: 0.044 }
+      ];
+
+      for (let i = 0; i < posAttr.count; i++) {
+        v.fromBufferAttribute(posAttr, i).normalize();
+        const lat = 90 - Math.acos(Math.max(-1, Math.min(1, v.y))) * (180 / Math.PI);
+        const lon = Math.atan2(v.z, -v.x) * (180 / Math.PI) - 180;
+        const normLon = ((lon + 540) % 360) - 180;
+
+        let disp = 0;
+        for (let p = 0; p < peaks.length; p++) {
+          const dLat = (lat - peaks[p].lat) * (Math.PI / 180);
+          const dLon = (normLon - peaks[p].lon) * (Math.PI / 180);
+          const d2 = dLat * dLat + dLon * dLon;
+          const s2 = peaks[p].sigma * peaks[p].sigma;
+          if (d2 < s2 * 4) {
+            const ridge = 0.72 + 0.28 * Math.sin(lat * 1.4) * Math.cos(normLon * 1.4);
+            disp += peaks[p].height * Math.exp(-d2 / (2 * s2)) * ridge;
+          }
+        }
+        v.multiplyScalar(baseRadius + disp);
+        posAttr.setXYZ(i, v.x, v.y, v.z);
+      }
+      geometry.computeVertexNormals();
+    }
+
+    function generateCloudTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 1024, 512);
+
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * 1024;
+        const y = 35 + Math.random() * 440;
+        const w = 28 + Math.random() * 82;
+        const h = 7 + Math.random() * 16;
+        const grad = ctx.createRadialGradient(x, y, 1, x, y, w);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function buildGraticuleGrid(radius) {
+      const group = new THREE.Group();
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.1
+      });
+      const equatorMat = new THREE.LineBasicMaterial({
+        color: 0xe6c78b,
+        transparent: true,
+        opacity: 0.26
+      });
+
+      for (let lat = -75; lat <= 75; lat += 15) {
+        const pts = [];
+        for (let lon = -180; lon <= 180; lon += 4) {
+          pts.push(latLonToVector3(lat, lon, radius));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        group.add(new THREE.Line(geo, lat === 0 ? equatorMat : lineMat));
+      }
+
+      for (let lon = -180; lon < 180; lon += 15) {
+        const pts = [];
+        for (let lat = -90; lat <= 90; lat += 4) {
+          pts.push(latLonToVector3(lat, lon, radius));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        group.add(new THREE.Line(geo, lon === 0 ? equatorMat : lineMat));
+      }
+
+      return group;
+    }
+
+    function buildGeodesicRoutes(radius) {
+      const group = new THREE.Group();
+      routePulseParticles = [];
+
+      FLIGHT_CORRIDORS.forEach(([fromId, toId], idx) => {
+        const d1 = DESTINATIONS.find(d => d.id === fromId);
+        const d2 = DESTINATIONS.find(d => d.id === toId);
+        if (!d1 || !d2) return;
+
+        const start = latLonToVector3(d1.coords.lat, d1.coords.lon, radius);
+        const end = latLonToVector3(d2.coords.lat, d2.coords.lon, radius);
+        const dist = start.distanceTo(end);
+        const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(radius + dist * 0.29);
+
+        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+        const points = curve.getPoints(52);
+        const arcGeo = new THREE.BufferGeometry().setFromPoints(points);
+        const arcMat = new THREE.LineBasicMaterial({
+          color: idx % 2 === 0 ? 0x38e8c6 : 0xe6c78b,
+          transparent: true,
+          opacity: 0.58
+        });
+        group.add(new THREE.Line(arcGeo, arcMat));
+
+        const craftGroup = new THREE.Group();
+        const bodyMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(0.024, 0.085, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        bodyMesh.rotation.x = Math.PI / 2;
+        craftGroup.add(bodyMesh);
+
+        const glowHalo = new THREE.Mesh(
+          new THREE.SphereGeometry(0.036, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0x38e8c6, transparent: true, opacity: 0.55 })
+        );
+        craftGroup.add(glowHalo);
+        group.add(craftGroup);
+
+        routePulseParticles.push({
+          mesh: craftGroup,
+          curve,
+          progress: (idx * 0.19) % 1,
+          speed: 0.0032 + (idx % 3) * 0.0007
+        });
+      });
+
+      return group;
+    }
+
+    function initThreeJSEarth() {
+      const container = document.getElementById('earth-canvas-container');
+      const canvas = document.getElementById('earth-webgl-canvas');
+      if (!container || !canvas || typeof THREE === 'undefined') return;
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      } catch (err) {
+        console.warn('WebGL unavailable:', err);
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const initialW = container.clientWidth || 600;
+      const initialH = container.clientHeight || 500;
+      const camera = new THREE.PerspectiveCamera(40, initialW / initialH, 0.1, 1000);
+      camera.position.z = targetCameraZ;
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(initialW, initialH);
+
+      globeGroup = new THREE.Group();
+      scene.add(globeGroup);
+
+      const EARTH_RADIUS = 2.02;
+      const fallbackTextures = generateSatelliteFallbackTextures();
+      const fallbackClouds = generateCloudTexture();
+
+      // Bind procedural textures immediately so every uniform is non-null from frame 0
+      const texLoader = new THREE.TextureLoader();
+      texLoader.setCrossOrigin('anonymous');
+
+      const loadExternalTextureSafe = (url, onLoaded) => {
+        texLoader.load(
+          url,
+          tex => {
+            if (tex && tex.image) {
+              tex.anisotropy = 4;
+              tex.needsUpdate = true;
+              onLoaded(tex);
+            }
+          },
+          undefined,
+          () => {
+            // Silently retain procedural fallback texture on CORS/network failure
+          }
+        );
+      };
+
+      // Custom GLSL Real Earth Day/Night Terminator, Terrain Relief Shading & Twilight Shader
+      const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 96, 96);
+      applyTrue3DMountainRelief(earthGeo, EARTH_RADIUS);
+
+      earthShaderMat = new THREE.ShaderMaterial({
+        uniforms: {
+          dayMap: { value: fallbackTextures.dayTex },
+          nightMap: { value: fallbackTextures.nightTex },
+          bumpMap: { value: fallbackTextures.bumpTex },
+          specMap: { value: fallbackTextures.specTex },
+          sunDirection: { value: sunDirectionVec.clone() },
+          showNightLights: { value: 1.25 },
+          time: { value: 0.0 }
+        },
+        vertexShader: `
+          precision highp float;
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+          varying vec3 vWorldPos;
+          void main() {
+            vUv = uv;
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPosition.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          uniform sampler2D dayMap;
+          uniform sampler2D nightMap;
+          uniform sampler2D bumpMap;
+          uniform sampler2D specMap;
+          uniform vec3 sunDirection;
+          uniform float showNightLights;
+          uniform float time;
+
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+          varying vec3 vWorldPos;
+
+          void main() {
+            vec3 N = normalize(vWorldNormal);
+            vec3 L = normalize(sunDirection);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+
+            float NdotL = dot(N, L);
+            float dayFactor = smoothstep(-0.14, 0.22, NdotL);
+
+            vec3 dayColor = texture2D(dayMap, vUv).rgb;
+            vec3 nightLights = texture2D(nightMap, vUv).rgb;
+            float elevation = texture2D(bumpMap, vUv).r;
+            float specMask = texture2D(specMap, vUv).r;
+
+            // Subtle micro-relief contrast from elevation bump map
+            float reliefShade = 0.9 + elevation * 0.22;
+
+            // Ocean sun-glint specular reflection
+            vec3 H = normalize(L + V);
+            float specAngle = max(dot(N, H), 0.0);
+            float specular = pow(specAngle, 42.0) * specMask * 0.65 * max(NdotL, 0.0);
+
+            // Golden-orange atmospheric sunset band along the day/night terminator
+            float twilightBand = exp(-pow((NdotL - 0.02) * 7.5, 2.0));
+            vec3 sunsetTint = vec3(0.95, 0.44, 0.16) * twilightBand * 0.34;
+
+            // Warm golden city lights on the night hemisphere with subtle atmospheric shimmer
+            float nightMask = 1.0 - smoothstep(-0.22, 0.12, NdotL);
+            float twinkle = 0.94 + 0.06 * sin(time * 2.2 + vUv.x * 60.0 + vUv.y * 40.0);
+            vec3 cityGlow = nightLights * vec3(1.15, 0.85, 0.48) * nightMask * showNightLights * twinkle;
+
+            vec3 ambientNight = dayColor * 0.055;
+            vec3 litSurface = (dayColor * reliefShade) * (0.22 + 0.98 * max(NdotL, 0.0)) + vec3(0.85, 0.94, 1.0) * specular;
+            vec3 finalColor = mix(ambientNight, litSurface, dayFactor) + sunsetTint + cityGlow;
+
+            // Subtle Fresnel Rayleigh blue horizon haze
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+            finalColor += vec3(0.18, 0.56, 0.95) * fresnel * (0.18 + 0.35 * dayFactor);
+
+            gl_FragColor = vec4(finalColor, 1.0);
+          }
+        `
+      });
+
+      earthMesh = new THREE.Mesh(earthGeo, earthShaderMat);
+      globeGroup.add(earthMesh);
+
+      loadExternalTextureSafe(
+        'https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/textures/planets/earth_atmos_2048.jpg',
+        tex => {
+          if (earthShaderMat?.uniforms?.dayMap) earthShaderMat.uniforms.dayMap.value = tex;
+        }
+      );
+      loadExternalTextureSafe(
+        'https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/textures/planets/earth_specular_2048.jpg',
+        tex => {
+          if (earthShaderMat?.uniforms?.specMap) earthShaderMat.uniforms.specMap.value = tex;
+        }
+      );
+      loadExternalTextureSafe(
+        'https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/textures/planets/earth_lights_2048.png',
+        tex => {
+          if (earthShaderMat?.uniforms?.nightMap) earthShaderMat.uniforms.nightMap.value = tex;
+        }
+      );
+      loadExternalTextureSafe(
+        'https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/textures/planets/earth_normal_2048.jpg',
+        tex => {
+          if (earthShaderMat?.uniforms?.bumpMap) earthShaderMat.uniforms.bumpMap.value = tex;
+        }
+      );
+
+      // 2. Independently Rotating Live Satellite Cloud Sphere
+      const cloudGeo = new THREE.SphereGeometry(EARTH_RADIUS + 0.036, 64, 64);
+      const cloudMat = new THREE.MeshBasicMaterial({
+        map: fallbackClouds,
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false
+      });
+      cloudsMesh = new THREE.Mesh(cloudGeo, cloudMat);
+      globeGroup.add(cloudsMesh);
+
+      loadExternalTextureSafe(
+        'https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/textures/planets/earth_clouds_1024.png',
+        tex => {
+          cloudMat.map = tex;
+          cloudMat.opacity = 0.48;
+          cloudMat.needsUpdate = true;
+        }
+      );
+
+      // 3. Rayleigh Blue-Cyan Atmospheric Scattering Limb Glow
+      const atmosGeo = new THREE.SphereGeometry(EARTH_RADIUS + 0.21, 64, 64);
+      const atmosMat = new THREE.ShaderMaterial({
+        vertexShader: `
+          precision highp float;
+          varying vec3 vNormal;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          varying vec3 vNormal;
+          void main() {
+            float intensity = pow(max(0.0, 0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.7);
+            gl_FragColor = vec4(0.24, 0.68, 1.0, 1.0) * intensity * 1.35;
+          }
+        `,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false
+      });
+      globeGroup.add(new THREE.Mesh(atmosGeo, atmosMat));
+
+      // 4. 15-Degree GIS Lat/Lon Graticule Grid
+      graticuleGroup = buildGraticuleGrid(EARTH_RADIUS + 0.018);
+      globeGroup.add(graticuleGroup);
+
+      // 5. 3D Geodesic Flight Route Arcs & Airliners
+      routesGroup = buildGeodesicRoutes(EARTH_RADIUS + 0.025);
+      globeGroup.add(routesGroup);
+
+      // 6. Interactive 3D Surface Beacons & Pulsing Sonar Rings
+      beaconMeshes = [];
+      pulseRingMeshes = [];
+
+      DESTINATIONS.forEach(dest => {
+        const surfacePos = latLonToVector3(dest.coords.lat, dest.coords.lon, EARTH_RADIUS + 0.022);
+        const normalDir = surfacePos.clone().normalize();
+
+        const pinGroup = new THREE.Group();
+        pinGroup.position.copy(surfacePos);
+        pinGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normalDir);
+
+        const spireGeo = new THREE.CylinderGeometry(0.011, 0.003, 0.17, 8);
+        const spireMat = new THREE.MeshBasicMaterial({
+          color: dest.id === 'hunza' ? 0xe6c78b : 0x38e8c6,
+          transparent: true,
+          opacity: 0.9
+        });
+        const spireMesh = new THREE.Mesh(spireGeo, spireMat);
+        spireMesh.position.y = 0.085;
+        pinGroup.add(spireMesh);
+
+        const coreGeo = new THREE.OctahedronGeometry(0.062, 0);
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: dest.id === 'hunza' ? 0xe6c78b : 0x38e8c6
+        });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        coreMesh.position.y = 0.185;
+        coreMesh.userData = { destId: dest.id };
+        pinGroup.add(coreMesh);
+        beaconMeshes.push(coreMesh);
+
+        const haloGeo = new THREE.RingGeometry(0.05, 0.095, 28);
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: 0x38e8c6,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85
+        });
+        const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+        haloMesh.rotation.x = -Math.PI / 2;
+        haloMesh.position.y = 0.01;
+        pinGroup.add(haloMesh);
+        pulseRingMeshes.push(haloMesh);
+
+        globeGroup.add(pinGroup);
+      });
+
+      // 7. Deep-Space Starfield
+      const createStarLayer = (count, spread, colorHex, sizeVal, opacityVal) => {
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count * 3; i++) {
+          pos[i] = (Math.random() - 0.5) * spread;
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        return new THREE.Points(
+          geo,
+          new THREE.PointsMaterial({ color: colorHex, size: sizeVal, transparent: true, opacity: opacityVal })
+        );
+      };
+
+      const crispStars = createStarLayer(420, 26, 0xf8fafc, 0.042, 0.8);
+      const warmStars = createStarLayer(140, 24, 0xfde68a, 0.052, 0.6);
+      scene.add(crispStars);
+      scene.add(warmStars);
+
+      // Raycasting for Click & Live Hover Tooltip
+      const raycaster = new THREE.Raycaster();
+      const pointerVec = new THREE.Vector2();
+      const tooltipEl = document.getElementById('globe-hover-tooltip');
+
+      function updateHoverRaycast(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (
+          rect.width === 0 ||
+          rect.height === 0 ||
+          clientX < rect.left ||
+          clientX > rect.right ||
+          clientY < rect.top ||
+          clientY > rect.bottom
+        ) {
+          if (tooltipEl) tooltipEl.classList.add('hidden');
+          return;
+        }
+
+        globeGroup.updateMatrixWorld(true);
+        pointerVec.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerVec.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerVec, camera);
+        const hits = raycaster.intersectObjects(beaconMeshes, false);
+
+        if (hits.length > 0 && tooltipEl) {
+          const hitId = hits[0].object.userData.destId;
+          const dest = DESTINATIONS.find(d => d.id === hitId);
+          if (dest) {
+            container.style.cursor = 'pointer';
+            const nameEl = document.getElementById('tooltip-dest-name');
+            const elevEl = document.getElementById('tooltip-dest-elev');
+            const coordsEl = document.getElementById('tooltip-dest-coords');
+            if (nameEl) nameEl.textContent = dest.name;
+            if (elevEl) elevEl.textContent = dest.elevation;
+            if (coordsEl) {
+              coordsEl.textContent = `${Math.abs(dest.coords.lat).toFixed(2)}° ${dest.coords.lat >= 0 ? 'N' : 'S'}, ${Math.abs(dest.coords.lon).toFixed(2)}° ${dest.coords.lon >= 0 ? 'E' : 'W'}`;
+            }
+            tooltipEl.style.left = `${Math.min(rect.width - 190, Math.max(12, clientX - rect.left + 14))}px`;
+            tooltipEl.style.top = `${Math.min(rect.height - 90, Math.max(12, clientY - rect.top - 20))}px`;
+            tooltipEl.classList.remove('hidden');
+            return;
+          }
+        }
+
+        container.style.cursor = isDraggingGlobe ? 'grabbing' : 'grab';
+        if (tooltipEl) tooltipEl.classList.add('hidden');
+      }
+
+      function handleGlobeClick(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (
+          rect.width === 0 ||
+          rect.height === 0 ||
+          clientX < rect.left ||
+          clientX > rect.right ||
+          clientY < rect.top ||
+          clientY > rect.bottom
+        ) {
+          return;
+        }
+        globeGroup.updateMatrixWorld(true);
+        pointerVec.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerVec.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerVec, camera);
+        const hits = raycaster.intersectObjects(beaconMeshes, false);
+        if (hits.length > 0) {
+          const hitId = hits[0].object.userData.destId;
+          if (hitId) {
+            flyToDestination(hitId);
+            openDestinationById(hitId);
+          }
+        }
+      }
+
+      container.addEventListener(
+        'wheel',
+        e => {
+          e.preventDefault();
+          zoomGlobe(e.deltaY > 0 ? 0.35 : -0.35);
+        },
+        { passive: false }
+      );
+
+      let dragDistance = 0;
+      container.addEventListener('pointerdown', e => {
+        isDraggingGlobe = true;
+        dragDistance = 0;
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', e => {
+        const rect = container.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          mouseParallax.x = ((e.clientX - rect.left) / rect.width - 0.5) * 0.14;
+          mouseParallax.y = ((e.clientY - rect.top) / rect.height - 0.5) * 0.12;
+        }
+
+        updateHoverRaycast(e.clientX, e.clientY);
+
+        if (!isDraggingGlobe) return;
+        const dx = e.clientX - prevPointer.x;
+        const dy = e.clientY - prevPointer.y;
+        dragDistance += Math.abs(dx) + Math.abs(dy);
+        targetRotY += dx * 0.0065;
+        targetRotX = Math.max(-0.85, Math.min(0.85, targetRotX + dy * 0.005));
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointerup', e => {
+        if (isDraggingGlobe && dragDistance < 6) {
+          handleGlobeClick(e.clientX, e.clientY);
+        }
+        isDraggingGlobe = false;
+      });
+
+      resizeEarthRenderer = function () {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      };
+
+      window.addEventListener('resize', resizeEarthRenderer);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resizeEarthRenderer());
+        ro.observe(container);
+      }
+
+      globeGroup.rotation.order = 'YXZ';
+      globeGroup.rotation.y = targetRotY;
+      globeGroup.rotation.x = targetRotX;
+      updateSolarAngle(145);
+
+      const hudAltEl = document.getElementById('gis-hud-alt');
+      let clockTick = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!container.clientWidth || !container.clientHeight) return;
+
+        clockTick += 0.03;
+        if (earthShaderMat && earthShaderMat.uniforms?.time) {
+          earthShaderMat.uniforms.time.value = clockTick;
+        }
+
+        if (!isDraggingGlobe && isAutoRotating) {
+          targetRotY += 0.0014;
+        }
+
+        globeGroup.rotation.y += (targetRotY - globeGroup.rotation.y) * 0.07;
+        globeGroup.rotation.x += (targetRotX + mouseParallax.y - globeGroup.rotation.x) * 0.07;
+        globeGroup.rotation.z += (targetTiltZ - globeGroup.rotation.z) * 0.07;
+        camera.position.z += (targetCameraZ - camera.position.z) * 0.08;
+        camera.position.y += (targetCameraY - camera.position.y) * 0.08;
+        camera.lookAt(0, targetCameraY * 0.45, 0);
+
+        if (hudAltEl) {
+          const simulatedAltKm = Math.max(380, Math.round((camera.position.z - 2.05) * 1120));
+          hudAltEl.textContent = `ALT: ${simulatedAltKm.toLocaleString()} km`;
+        }
+
+        beaconMeshes.forEach(b => {
+          b.rotation.y += 0.032;
+        });
+
+        pulseRingMeshes.forEach((ring, i) => {
+          const phase = (clockTick * 0.6 + i * 0.45) % Math.PI;
+          const s = 0.8 + 0.95 * Math.sin(phase);
+          ring.scale.set(s, s, 1);
+          ring.material.opacity = Math.max(0, 0.85 * Math.cos(phase * 0.5));
+        });
+
+        routePulseParticles.forEach(item => {
+          item.progress = (item.progress + item.speed) % 1;
+          const pt = item.curve.getPoint(item.progress);
+          const nextPt = item.curve.getPoint((item.progress + 0.01) % 1);
+          item.mesh.position.copy(pt);
+          item.mesh.lookAt(nextPt);
+        });
+
+        cloudsMesh.rotation.y += 0.00065;
+        crispStars.rotation.y -= 0.0002;
+        warmStars.rotation.y += 0.00015;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+
+    /* -----------------------------------------------------------
+     * 10. INITIALIZATION ON WINDOW LOAD
+     * ----------------------------------------------------------- */
+    window.addEventListener('load', () => {
+      loadState();
+      renderSidebarLists();
+      renderFeaturedDestinations();
+      filterDestinations();
+      renderPackages();
+      renderTasksWorkspace();
+      animateStatCounters();
+      triggerScrollReveal();
+      initThreeJSEarth();
+      safeRefreshIcons();
+
+      window.addEventListener('keydown', e => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          openNewProjectModal();
+        }
+        if (e.key === 'Escape') {
+          closeDestinationModal();
+          closeNewProjectModal();
+          closeRecipesModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
